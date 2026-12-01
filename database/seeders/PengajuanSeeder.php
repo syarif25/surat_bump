@@ -1,0 +1,275 @@
+<?php
+
+namespace Database\Seeders;
+
+use App\Models\Pengajuan;
+use Illuminate\Database\Seeder;
+
+class PengajuanSeeder extends Seeder
+{
+    /**
+     * Run the database seeds.
+     */
+    public function run(): void
+    {
+        $data = [
+            [
+                'no_pengajuan' => 'PGJ-2026-001',
+                'perihal' => 'Permohonan Fasilitasi Ruang Rapat Koordinasi Tahunan',
+                'tujuan' => 'Ketua Yayasan',
+                'kode_jenis_surat' => 'KD01',
+                'jenis_surat' => 'Nota Dinas',
+                'posisi' => 'Verifikasi Kasubag Umum',
+                'posisi_badge' => 'bg-warning-lt text-warning',
+                'tgl_kirim' => '2026-11-28',
+                'file1_path' => null,
+                'file1_name' => 'Draft_Nota_Dinas_Rakor.pdf',
+                'file1_size' => '1.2 MB',
+                'file2_path' => null,
+                'file2_name' => 'Lampiran_Rundown_Acara.pdf',
+                'file2_size' => '420 KB',
+                'tracking' => [
+                    [
+                        'waktu' => '28 Nov 2026 08:30',
+                        'tahap' => 'Pengajuan Diajukan',
+                        'petugas' => 'Budi Santoso (Staff Konseptor)',
+                        'keterangan' => 'Konsep naskah dinas dan lampiran telah diunggah dan diajukan.',
+                        'status' => 'done',
+                        'color' => 'bg-green-lt text-green',
+                    ],
+                    [
+                        'waktu' => '28 Nov 2026 10:15',
+                        'tahap' => 'Verifikasi Berkas',
+                        'petugas' => 'Hj. Siti Rahma (Kasubag Umum & Kepegawaian)',
+                        'keterangan' => 'Pemeriksaan format naskah dan ketersediaan jadwal ruangan sedang berlangsung.',
+                        'status' => 'current',
+                        'color' => 'bg-warning-lt text-warning',
+                    ],
+                    [
+                        'waktu' => '-',
+                        'tahap' => 'Paraf Sekretaris Lembaga',
+                        'petugas' => 'Drs. Agus Wijaya, M.Si',
+                        'keterangan' => 'Menunggu penyelesaian verifikasi kasubag.',
+                        'status' => 'pending',
+                        'color' => 'bg-secondary-lt text-secondary',
+                    ],
+                    [
+                        'waktu' => '-',
+                        'tahap' => 'Tanda Tangan Pimpinan',
+                        'petugas' => 'Dr. Ir. Hendra Gunawan (Direktur Utama)',
+                        'keterangan' => 'Persetujuan akhir dan penerbitan nomor surat keluar resmi.',
+                        'status' => 'pending',
+                        'color' => 'bg-secondary-lt text-secondary',
+                    ],
+                ],
+            ],
+            [
+                'no_pengajuan' => 'PGJ-2026-002',
+                'perihal' => 'Undangan Pembahasan Kerjasama Pengembangan Sistem Informasi',
+                'tujuan' => 'Pengasuh',
+                'kode_jenis_surat' => 'KD04',
+                'jenis_surat' => 'Surat Undangan',
+                'posisi' => 'Tanda Tangan Pimpinan',
+                'posisi_badge' => 'bg-azure-lt text-azure',
+                'tgl_kirim' => '2026-11-27',
+                'file1_path' => null,
+                'file1_name' => 'Surat_Undangan_Kerjasama.pdf',
+                'file1_size' => '890 KB',
+                'file2_path' => null,
+                'file2_name' => 'Term_of_Reference_Sistem.pdf',
+                'file2_size' => '2.1 MB',
+                'tracking' => [
+                    [
+                        'waktu' => '27 Nov 2026 09:00',
+                        'tahap' => 'Pengajuan Diajukan',
+                        'petugas' => 'Ahmad Rian (Staff IT & Persuratan)',
+                        'keterangan' => 'Konsep surat undangan dan dokumen TOR selesai diunggah.',
+                        'status' => 'done',
+                        'color' => 'bg-green-lt text-green',
+                    ],
+                    [
+                        'waktu' => '27 Nov 2026 11:20',
+                        'tahap' => 'Verifikasi Berkas Disetujui',
+                        'petugas' => 'Hj. Siti Rahma (Kasubag Umum)',
+                        'keterangan' => 'Format undangan sesuai tata naskah dinas, dilanjutkan ke Sekretaris.',
+                        'status' => 'done',
+                        'color' => 'bg-green-lt text-green',
+                    ],
+                    [
+                        'waktu' => '27 Nov 2026 15:45',
+                        'tahap' => 'Paraf Sekretaris Selesai',
+                        'petugas' => 'Drs. Agus Wijaya, M.Si',
+                        'keterangan' => 'Paraf digital dibubuhkan. Diteruskan ke meja Pimpinan.',
+                        'status' => 'done',
+                        'color' => 'bg-green-lt text-green',
+                    ],
+                    [
+                        'waktu' => '28 Nov 2026 08:00',
+                        'tahap' => 'Menunggu Tanda Tangan Pimpinan',
+                        'petugas' => 'Dr. Ir. Hendra Gunawan (Direktur Utama)',
+                        'keterangan' => 'Surat berada dalam antrean penandatanganan pimpinan.',
+                        'status' => 'current',
+                        'color' => 'bg-azure-lt text-azure',
+                    ],
+                ],
+            ],
+            [
+                'no_pengajuan' => 'PGJ-2026-003',
+                'perihal' => 'Surat Perintah Tugas Monitoring dan Evaluasi Lapangan',
+                'tujuan' => 'BPK2M',
+                'kode_jenis_surat' => 'KD06',
+                'jenis_surat' => 'Surat Perintah Tugas',
+                'posisi' => 'Selesai & Dikirim',
+                'posisi_badge' => 'bg-success-lt text-success',
+                'tgl_kirim' => '2026-11-25',
+                'file1_path' => null,
+                'file1_name' => 'SPT_Monev_Lapangan.pdf',
+                'file1_size' => '1.5 MB',
+                'file2_path' => null,
+                'file2_name' => null,
+                'file2_size' => null,
+                'tracking' => [
+                    [
+                        'waktu' => '25 Nov 2026 08:00',
+                        'tahap' => 'Pengajuan Diajukan',
+                        'petugas' => 'Dewi Lestari (Konseptor Umum)',
+                        'keterangan' => 'Draf SPT diajukan ke Kasubag.',
+                        'status' => 'done',
+                        'color' => 'bg-green-lt text-green',
+                    ],
+                    [
+                        'waktu' => '25 Nov 2026 09:30',
+                        'tahap' => 'Verifikasi Kasubag Disetujui',
+                        'petugas' => 'Hj. Siti Rahma (Kasubag Umum)',
+                        'keterangan' => 'Nama-nama auditor dan rincian lokasi monev telah valid.',
+                        'status' => 'done',
+                        'color' => 'bg-green-lt text-green',
+                    ],
+                    [
+                        'waktu' => '25 Nov 2026 13:10',
+                        'tahap' => 'Paraf Sekretaris Lembaga',
+                        'petugas' => 'Drs. Agus Wijaya, M.Si',
+                        'keterangan' => 'Paraf disetujui tanpa perbaikan.',
+                        'status' => 'done',
+                        'color' => 'bg-green-lt text-green',
+                    ],
+                    [
+                        'waktu' => '25 Nov 2026 16:00',
+                        'tahap' => 'Tanda Tangan & Penomoran Resmi',
+                        'petugas' => 'Dr. Ir. Hendra Gunawan (Direktur Utama)',
+                        'keterangan' => 'Surat resmi ditandatangani dan telah dikirimkan ke tujuan.',
+                        'status' => 'done',
+                        'color' => 'bg-success-lt text-success',
+                    ],
+                ],
+            ],
+            [
+                'no_pengajuan' => 'PGJ-2026-004',
+                'perihal' => 'Penyusunan SK Tim Pengelola Aset Daerah dan Inventarisasi',
+                'tujuan' => 'Bendahara',
+                'kode_jenis_surat' => 'KD03',
+                'jenis_surat' => 'Surat Keputusan',
+                'posisi' => 'Paraf Sekretaris',
+                'posisi_badge' => 'bg-purple-lt text-purple',
+                'tgl_kirim' => '2026-11-26',
+                'file1_path' => null,
+                'file1_name' => 'Draf_SK_Tim_Pengelola_Aset.pdf',
+                'file1_size' => '2.8 MB',
+                'file2_path' => null,
+                'file2_name' => 'Lampiran_Daftar_Anggota_Tim.pdf',
+                'file2_size' => '650 KB',
+                'tracking' => [
+                    [
+                        'waktu' => '26 Nov 2026 10:00',
+                        'tahap' => 'Pengajuan Diajukan',
+                        'petugas' => 'Budi Santoso (Staff Konseptor)',
+                        'keterangan' => 'Konsep SK dan lampiran daftar anggota tim diajukan.',
+                        'status' => 'done',
+                        'color' => 'bg-green-lt text-green',
+                    ],
+                    [
+                        'waktu' => '26 Nov 2026 14:15',
+                        'tahap' => 'Verifikasi Kasubag Disetujui',
+                        'petugas' => 'Hj. Siti Rahma (Kasubag Umum)',
+                        'keterangan' => 'Pemeriksaan dasar hukum menimbang & mengingat telah diverifikasi.',
+                        'status' => 'done',
+                        'color' => 'bg-green-lt text-green',
+                    ],
+                    [
+                        'waktu' => '27 Nov 2026 09:30',
+                        'tahap' => 'Review & Paraf Sekretaris',
+                        'petugas' => 'Drs. Agus Wijaya, M.Si',
+                        'keterangan' => 'Sedang dilakukan penelaahan lampiran susunan tim sebelum diparaf.',
+                        'status' => 'current',
+                        'color' => 'bg-purple-lt text-purple',
+                    ],
+                    [
+                        'waktu' => '-',
+                        'tahap' => 'Tanda Tangan Pimpinan',
+                        'petugas' => 'Dr. Ir. Hendra Gunawan (Direktur Utama)',
+                        'keterangan' => 'Menunggu paraf Sekretaris.',
+                        'status' => 'pending',
+                        'color' => 'bg-secondary-lt text-secondary',
+                    ],
+                ],
+            ],
+            [
+                'no_pengajuan' => 'PGJ-2026-005',
+                'perihal' => 'Penyampaian Laporan Realisasi Anggaran Sarpras BUMP',
+                'tujuan' => 'Bendahara',
+                'kode_jenis_surat' => 'KD01',
+                'jenis_surat' => 'Nota Dinas',
+                'posisi' => 'Draf Konseptor',
+                'posisi_badge' => 'bg-secondary-lt text-secondary',
+                'tgl_kirim' => '2026-11-28',
+                'file1_path' => null,
+                'file1_name' => 'Nota_Dinas_LPJ_Sarpras.pdf',
+                'file1_size' => '1.1 MB',
+                'file2_path' => null,
+                'file2_name' => 'Buku_Laporan_Sarpras.pdf',
+                'file2_size' => '5.4 MB',
+                'tracking' => [
+                    [
+                        'waktu' => '28 Nov 2026 07:45',
+                        'tahap' => 'Draf Dibuat oleh Konseptor',
+                        'petugas' => 'Budi Santoso (Staff Konseptor)',
+                        'keterangan' => 'Draf pengajuan telah dibuat, menunggu verifikasi kelengkapan berkas sebelum diajukan ke Kasubag.',
+                        'status' => 'current',
+                        'color' => 'bg-secondary-lt text-secondary',
+                    ],
+                    [
+                        'waktu' => '-',
+                        'tahap' => 'Verifikasi Kasubag Umum',
+                        'petugas' => 'Hj. Siti Rahma (Kasubag Umum)',
+                        'keterangan' => 'Belum diajukan.',
+                        'status' => 'pending',
+                        'color' => 'bg-secondary-lt text-secondary',
+                    ],
+                    [
+                        'waktu' => '-',
+                        'tahap' => 'Paraf Sekretaris Lembaga',
+                        'petugas' => 'Drs. Agus Wijaya, M.Si',
+                        'keterangan' => 'Belum diajukan.',
+                        'status' => 'pending',
+                        'color' => 'bg-secondary-lt text-secondary',
+                    ],
+                    [
+                        'waktu' => '-',
+                        'tahap' => 'Tanda Tangan Pimpinan',
+                        'petugas' => 'Dr. Ir. Hendra Gunawan (Direktur Utama)',
+                        'keterangan' => 'Belum diajukan.',
+                        'status' => 'pending',
+                        'color' => 'bg-secondary-lt text-secondary',
+                    ],
+                ],
+            ],
+        ];
+
+        foreach ($data as $item) {
+            Pengajuan::updateOrCreate(
+                ['no_pengajuan' => $item['no_pengajuan']],
+                $item
+            );
+        }
+    }
+}

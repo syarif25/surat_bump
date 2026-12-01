@@ -1,0 +1,35 @@
+---
+description: Standar arsitektur, keamanan, dan UI untuk Aplikasi Persuratan (Laravel + Blade + Tabler)
+globs: "**/*"
+alwaysApply: true
+---
+
+# Arsitektur & Aturan Coding: Aplikasi Persuratan
+
+## 1. Tech Stack
+- Backend: Laravel 11+ (PHP 8.2+), MySQL/MariaDB.
+- Frontend: Laravel Blade + Template Tabler (Bootstrap 5).
+- Interaktivitas: Alpine.js untuk interaksi ringan. DILARANG menambahkan jQuery, Tailwind CSS, atau framework JS berat (React/Vue) tanpa izin eksplisit.
+
+## 2. Aturan UI & Blade (Tabler)
+- Gunakan class dan komponen bawaan Tabler secara konsisten.
+- Jangan membuat desain yang berlebihan (hindari gradasi mencolok, shadow tebal, atau ornamen generik). Pertahankan gaya minimalis, border tipis, dan warna netral.
+- Pecah elemen berulang (sidebar, navbar, modal, alert, pagination) ke dalam Blade Components (`resources/views/components/`).
+
+## 3. Arsitektur Backend
+- **Thin Controller:** Controller hanya boleh menangani request & response.
+- **Validasi:** Wajib gunakan Laravel Form Request (`app/Http/Requests/`). Jangan menulis `$request->validate()` langsung di Controller.
+- **Business Logic:** Taruh logika kompleks (generate nomor surat, alur disposisi, proses upload) di dalam Service Class (`app/Services/`) atau Action Class (`app/Actions/`).
+- **RBAC:** Gunakan `spatie/laravel-permission` dan Laravel Policies untuk otorisasi.
+
+## 4. Standar Keamanan Persuratan (WAJIB)
+- **Private Storage:** DILARANG menyimpan file scan/PDF surat di disk `public`. Wajib gunakan disk `local`/`private` (`storage/app/private`).
+- **Akses File:** File lampiran surat hanya boleh diakses lewat route/controller yang mengecek hak akses user atau Temporary Signed URL.
+- **Upload:** Validasi MIME type secara ketat (PDF/JPG/PNG), batasi ukuran file, dan simpan dengan nama file UUID/hash acak.
+- **Audit Trail:** Catat setiap aksi penting (buat, ubah, hapus, disposisi, unduh surat) menggunakan `spatie/laravel-activitylog`.
+
+## 5. Performa & Database
+- Semua perubahan skema wajib melalui Laravel Migrations, dan data awal melalui Seeders.
+- Pasang database index pada kolom pencarian utama (`nomor_surat`, `tanggal_surat`, `status`).
+- Wajib gunakan server-side pagination (`->paginate()`) untuk semua daftar/tabel surat dan hindari N+1 query (wajib eager loading `->with()`).
+- Proses kirim notifikasi (WhatsApp/Email) wajib menggunakan Laravel Queue.

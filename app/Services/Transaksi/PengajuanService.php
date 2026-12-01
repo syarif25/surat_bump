@@ -1,0 +1,479 @@
+<?php
+
+namespace App\Services\Transaksi;
+
+use App\Models\JenisSurat;
+use App\Models\Pengajuan;
+use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log as SystemLog;
+use Illuminate\Support\Facades\Storage;
+use Symfony\Component\HttpFoundation\StreamedResponse;
+
+class PengajuanService
+{
+    /**
+     * Ambil seluruh data pengajuan surat diurutkan berdasarkan yang terbaru.
+     */
+    public function getAllPengajuan(): Collection
+    {
+        return Pengajuan::with('user')->orderBy('id', 'desc')->get();
+    }
+
+    /**
+     * Cari pengajuan berdasarkan ID internal atau Nomor Pengajuan.
+     */
+    public function findPengajuan(string|int $id): ?Pengajuan
+    {
+        return Pengajuan::where('id', $id)
+            ->orWhere('no_pengajuan', $id)
+            ->first();
+    }
+
+    /**
+     * Generate Nomor Pengajuan otomatis dengan format PGJ-YYYY-XXX (contoh: PGJ-2026-001).
+     */
+    public function generateNoPengajuan(): string
+    {
+        $year = date('Y');
+        $prefix = "PGJ-{$year}-";
+
+        $allPengajuan = Pengajuan::where('no_pengajuan', 'like', "{$prefix}%")
+            ->pluck('no_pengajuan')
+            ->toArray();
+
+        $maxNum = 0;
+        foreach ($allPengajuan as $no) {
+            if (preg_match("/PGJ-{$year}-(\d+)/", $no, $matches)) {
+                $num = (int) $matches[1];
+                if ($num > $maxNum) {
+                    $maxNum = $num;
+                }
+            }
+        }
+
+        $nextNum = $maxNum + 1;
+        return sprintf("PGJ-%s-%03d", $year, $nextNum);
+    }
+
+    /**
+     * Format ukuran berkas dalam bentuk ramah pengguna (KB atau MB).
+     */
+    public function formatFileSize(int $bytes): string
+    {
+        if ($bytes >= 1048576) {
+            return number_format($bytes / 1048576, 1) . ' MB';
+        }
+
+        return max(1, round($bytes / 1024)) . ' KB';
+    }
+
+    /**
+     * Buat riwayat timeline tracking bawaan sesuai 3 jalur lembaga SIPASTI
+     * (Bendahara, BPK2M, atau Sekretariat untuk Pengasuh / Ketua Yayasan).
+     */
+    public function createInitialTracking(string $tujuan = 'Sekretariat'): array
+    {
+        $userName = auth()->user()?->name ?? 'Admin BUMP';
+        $waktuSekarang = now()->translatedFormat('d M Y H:i');
+
+        $stepAwal = [
+            'waktu' => $waktuSekarang,
+            'tahap' => 'Pengajuan Dikirim (BUMP)',
+            'petugas' => $userName,
+            'keterangan' => "Berkas PDF diunggah dan dikirim ke jalur tujuan {$tujuan} (SIPASTI).",
+            'status' => 'done',
+            'color' => 'bg-green-lt text-green',
+        ];
+
+        if ($tujuan === 'Bendahara') {
+            return [
+                $stepAwal,
+                [
+                    'waktu' => '-',
+                    'tahap' => 'Admin Bendahara (SIPASTI)',
+                    'petugas' => 'Admin Bendahara',
+                    'keterangan' => 'Menunggu pemeriksaan berkas oleh Admin Bendahara.',
+                    'status' => 'current',
+                    'color' => 'bg-warning-lt text-warning',
+                ],
+                [
+                    'waktu' => '-',
+                    'tahap' => 'Keputusan ACC / Revisi',
+                    'petugas' => 'Bendahara',
+                    'keterangan' => 'Menunggu persetujuan akhir atau catatan revisi.',
+                    'status' => 'pending',
+                    'color' => 'bg-secondary-lt text-secondary',
+                ],
+            ];
+        }
+
+        if ($tujuan === 'BPK2M') {
+            return [
+                $stepAwal,
+                [
+                    'waktu' => '-',
+                    'tahap' => 'Admin BPK2M (SIPASTI)',
+                    'petugas' => 'Admin BPK2M',
+                    'keterangan' => 'Menunggu pemeriksaan berkas oleh Admin BPK2M.',
+                    'status' => 'current',
+                    'color' => 'bg-warning-lt text-warning',
+                ],
+                [
+                    'waktu' => '-',
+                    'tahap' => 'Keputusan ACC / Revisi',
+                    'petugas' => 'BPK2M',
+                    'keterangan' => 'Menunggu persetujuan akhir atau catatan revisi.',
+                    'status' => 'pending',
+                    'color' => 'bg-secondary-lt text-secondary',
+                ],
+            ];
+        }
+
+        // Jalur Sekretariat (Pengasuh / Ketua Yayasan)
+        return [
+            $stepAwal,
+            [
+                'waktu' => '-',
+                'tahap' => 'Admin Sekretariat (SIPASTI)',
+                'petugas' => 'Admin Sekretariat',
+                'keterangan' => 'Menunggu penerimaan dan verifikasi awal Admin Sekretariat.',
+                'status' => 'current',
+                'color' => 'bg-warning-lt text-warning',
+            ],
+            [
+                'waktu' => '-',
+                'tahap' => 'Wakil Sekretaris',
+                'petugas' => 'Wakil Sekretaris',
+                'keterangan' => 'Menunggu diteruskan dari Admin Sekretariat.',
+                'status' => 'pending',
+                'color' => 'bg-secondary-lt text-secondary',
+            ],
+            [
+                'waktu' => '-',
+                'tahap' => 'Sekretaris',
+                'petugas' => 'Sekretaris',
+                'keterangan' => 'Menunggu telaah Wakil Sekretaris.',
+                'status' => 'pending',
+                'color' => 'bg-secondary-lt text-secondary',
+            ],
+            [
+                'waktu' => '-',
+                'tahap' => $tujuan,
+                'petugas' => $tujuan,
+                'keterangan' => "Menunggu persetujuan akhir {$tujuan}.",
+                'status' => 'pending',
+                'color' => 'bg-secondary-lt text-secondary',
+            ],
+        ];
+    }
+
+    /**
+     * Simpan data pengajuan surat baru dan simpan file PDF ke private disk.
+     */
+    public function createPengajuan(array $data, ?UploadedFile $file1 = null, ?UploadedFile $file2 = null): Pengajuan
+    {
+        return DB::transaction(function () use ($data, $file1, $file2) {
+            $noPengajuan = $this->generateNoPengajuan();
+            $jenisSurat = trim($data['jenis_surat']);
+
+            // Cari kode_jenis_surat dari database jika ada
+            $masterJenis = JenisSurat::where('jenis_surat', $jenisSurat)->first();
+            $kodeJenis = $masterJenis ? $masterJenis->kode_jenis_surat : null;
+
+            // Simpan File 1 di private storage (storage/app/private/pengajuan/...)
+            $file1Path = null;
+            $file1Name = null;
+            $file1Size = null;
+
+            if ($file1) {
+                $file1Path = $file1->store('pengajuan/' . date('Y/m'), 'local');
+                $file1Name = $file1->getClientOriginalName();
+                $file1Size = $this->formatFileSize($file1->getSize());
+            }
+
+            // Simpan File 2 di private storage jika ada
+            $file2Path = null;
+            $file2Name = null;
+            $file2Size = null;
+
+            if ($file2) {
+                $file2Path = $file2->store('pengajuan/' . date('Y/m'), 'local');
+                $file2Name = $file2->getClientOriginalName();
+                $file2Size = $this->formatFileSize($file2->getSize());
+            }
+
+            $tujuan = trim($data['tujuan']);
+            $posisiAwal = match ($tujuan) {
+                'Bendahara' => 'Admin Bendahara (SIPASTI)',
+                'BPK2M' => 'Admin BPK2M (SIPASTI)',
+                default => 'Admin Sekretariat (SIPASTI)',
+            };
+
+            $pengajuan = Pengajuan::create([
+                'no_pengajuan' => $noPengajuan,
+                'perihal' => trim($data['perihal']),
+                'tujuan' => $tujuan,
+                'kode_jenis_surat' => $kodeJenis,
+                'jenis_surat' => $jenisSurat,
+                'posisi' => $posisiAwal,
+                'posisi_badge' => 'bg-warning-lt text-warning',
+                'tgl_kirim' => now()->toDateString(), // Otomatis sesuai tanggal insert data
+                'file1_path' => $file1Path,
+                'file1_name' => $file1Name,
+                'file1_size' => $file1Size,
+                'file2_path' => $file2Path,
+                'file2_name' => $file2Name,
+                'file2_size' => $file2Size,
+                'tracking' => $this->createInitialTracking($tujuan),
+                'user_id' => auth()->id(),
+            ]);
+
+            $this->sendToSipasti($pengajuan);
+
+            return $pengajuan->fresh();
+        });
+    }
+
+    /**
+     * Perbarui data pengajuan surat dan perbarui berkas jika ada berkas baru.
+     */
+    public function updatePengajuan(string|int $id, array $data, ?UploadedFile $file1 = null, ?UploadedFile $file2 = null): Pengajuan
+    {
+        return DB::transaction(function () use ($id, $data, $file1, $file2) {
+            $pengajuan = $this->findPengajuan($id);
+
+            if (! $pengajuan) {
+                throw new \InvalidArgumentException("Data pengajuan [{$id}] tidak ditemukan.");
+            }
+
+            $jenisSurat = trim($data['jenis_surat']);
+            $masterJenis = JenisSurat::where('jenis_surat', $jenisSurat)->first();
+
+            $updateData = [
+                'perihal' => trim($data['perihal']),
+                'tujuan' => trim($data['tujuan']),
+                'jenis_surat' => $jenisSurat,
+                'kode_jenis_surat' => $masterJenis ? $masterJenis->kode_jenis_surat : $pengajuan->kode_jenis_surat,
+            ];
+
+            if ($file1) {
+                if ($pengajuan->file1_path && Storage::disk('local')->exists($pengajuan->file1_path)) {
+                    Storage::disk('local')->delete($pengajuan->file1_path);
+                }
+                $updateData['file1_path'] = $file1->store('pengajuan/' . date('Y/m'), 'local');
+                $updateData['file1_name'] = $file1->getClientOriginalName();
+                $updateData['file1_size'] = $this->formatFileSize($file1->getSize());
+            }
+
+            if ($file2) {
+                if ($pengajuan->file2_path && Storage::disk('local')->exists($pengajuan->file2_path)) {
+                    Storage::disk('local')->delete($pengajuan->file2_path);
+                }
+                $updateData['file2_path'] = $file2->store('pengajuan/' . date('Y/m'), 'local');
+                $updateData['file2_name'] = $file2->getClientOriginalName();
+                $updateData['file2_size'] = $this->formatFileSize($file2->getSize());
+            }
+
+            $pengajuan->update($updateData);
+
+            return $pengajuan->fresh();
+        });
+    }
+
+    /**
+     * Hapus berkas dan data pengajuan surat.
+     */
+    public function deletePengajuan(string|int $id): bool
+    {
+        return DB::transaction(function () use ($id) {
+            $pengajuan = $this->findPengajuan($id);
+
+            if (! $pengajuan) {
+                return false;
+            }
+
+            if ($pengajuan->file1_path && Storage::disk('local')->exists($pengajuan->file1_path)) {
+                Storage::disk('local')->delete($pengajuan->file1_path);
+            }
+
+            if ($pengajuan->file2_path && Storage::disk('local')->exists($pengajuan->file2_path)) {
+                Storage::disk('local')->delete($pengajuan->file2_path);
+            }
+
+            return (bool) $pengajuan->delete();
+        });
+    }
+
+    /**
+     * Unduh berkas dokumen dari private storage.
+     */
+    public function downloadFile(string|int $id, string $fileType): StreamedResponse
+    {
+        $pengajuan = $this->findPengajuan($id);
+
+        if (! $pengajuan) {
+            abort(404, 'Data pengajuan tidak ditemukan.');
+        }
+
+        $path = $fileType === 'file2' ? $pengajuan->file2_path : $pengajuan->file1_path;
+        $name = $fileType === 'file2' ? $pengajuan->file2_name : $pengajuan->file1_name;
+
+        if (! $path || ! Storage::disk('local')->exists($path)) {
+            abort(404, 'Berkas dokumen PDF tidak ditemukan di server.');
+        }
+
+        return Storage::disk('local')->download($path, $name ?? 'dokumen.pdf');
+    }
+
+    /**
+     * Tampilkan berkas dokumen PDF secara inline (pratinjau) dari private storage.
+     */
+    public function previewFile(string|int $id, string $fileType): \Symfony\Component\HttpFoundation\BinaryFileResponse
+    {
+        $pengajuan = $this->findPengajuan($id);
+
+        if (! $pengajuan) {
+            abort(404, 'Data pengajuan tidak ditemukan.');
+        }
+
+        $path = $fileType === 'file2' ? $pengajuan->file2_path : $pengajuan->file1_path;
+        $name = $fileType === 'file2' ? $pengajuan->file2_name : $pengajuan->file1_name;
+
+        if (! $path || ! Storage::disk('local')->exists($path)) {
+            abort(404, 'Berkas dokumen PDF tidak ditemukan di server.');
+        }
+
+        return response()->file(Storage::disk('local')->path($path), [
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' => 'inline; filename="' . ($name ?? 'dokumen.pdf') . '"',
+        ]);
+    }
+
+    /**
+     * Kirim metadata pengajuan dan URL PDF aman ke aplikasi SIPASTI.
+     */
+    public function sendToSipasti(Pengajuan $pengajuan): void
+    {
+        $sipastiUrl = rtrim((string) config('integrasi.sipasti_api_url'), '/');
+        $secret = (string) config('integrasi.webhook_secret');
+
+        if (empty($sipastiUrl) || empty($secret)) {
+            return;
+        }
+
+        $payload = [
+            'external_ref' => $pengajuan->no_pengajuan,
+            'perihal' => $pengajuan->perihal,
+            'tujuan' => $pengajuan->tujuan,
+            'jenis_surat' => $pengajuan->jenis_surat,
+            'kode_jenis_surat' => $pengajuan->kode_jenis_surat,
+            'tgl_kirim' => $pengajuan->getRawOriginal('tgl_kirim') ?? now()->toDateString(),
+            'file1_url' => $pengajuan->file1_path ? route('pengajuan.preview', ['id' => $pengajuan->id, 'fileType' => 'file1']) : null,
+            'file1_name' => $pengajuan->file1_name,
+            'file2_url' => $pengajuan->file2_path ? route('pengajuan.preview', ['id' => $pengajuan->id, 'fileType' => 'file2']) : null,
+            'file2_name' => $pengajuan->file2_name,
+        ];
+
+        $jsonPayload = json_encode($payload);
+        $signature = hash_hmac('sha256', $jsonPayload, $secret);
+
+        try {
+            $response = Http::timeout(5)
+                ->withHeaders([
+                    'X-Signature' => $signature,
+                    'Accept' => 'application/json',
+                    'Content-Type' => 'application/json',
+                ])
+                ->withBody($jsonPayload, 'application/json')
+                ->post("{$sipastiUrl}/integrasi/bump/pengajuan");
+
+            if ($response->successful()) {
+                $body = $response->json();
+                $pengajuan->update([
+                    'id_sipasti' => $body['id_pengajuan'] ?? null,
+                    'sipasti_status' => 'terkirim',
+                    'sipasti_synced_at' => now(),
+                ]);
+            } else {
+                $pengajuan->update(['sipasti_status' => 'gagal']);
+                SystemLog::warning("Gagal sinkron ke SIPASTI untuk {$pengajuan->no_pengajuan}: HTTP {$response->status()}");
+            }
+        } catch (\Throwable $e) {
+            $pengajuan->update(['sipasti_status' => 'gagal']);
+            SystemLog::warning("Koneksi ke SIPASTI gagal untuk {$pengajuan->no_pengajuan}: {$e->getMessage()}");
+        }
+    }
+
+    /**
+     * Tangani pembaruan status, posisi jabatan, ACC, atau revisi dari webhook SIPASTI.
+     */
+    public function handleSipastiWebhook(array $payload): Pengajuan
+    {
+        $externalRef = $payload['external_ref'] ?? null;
+        $pengajuan = Pengajuan::where('no_pengajuan', $externalRef)->firstOrFail();
+
+        $event = $payload['event'] ?? 'posisi_diperbarui';
+        $posisiBaru = $payload['posisi'] ?? $pengajuan->posisi;
+        $jabatan = $payload['jabatan'] ?? $posisiBaru;
+        $catatan = $payload['catatan'] ?? '';
+        $waktu = $payload['waktu'] ?? now()->translatedFormat('d M Y H:i');
+
+        $tracking = is_array($pengajuan->tracking) ? $pengajuan->tracking : [];
+        foreach ($tracking as &$step) {
+            if (($step['status'] ?? '') === 'current') {
+                $step['status'] = 'done';
+                $step['color'] = 'bg-green-lt text-green';
+                $step['waktu'] = $waktu;
+            }
+        }
+        unset($step);
+
+        if ($event === 'surat_selesai') {
+            $pengajuan->posisi = 'Selesai & ACC';
+            $pengajuan->posisi_badge = 'bg-success-lt text-success';
+            $pengajuan->sipasti_status = 'selesai';
+            $tracking[] = [
+                'waktu' => $waktu,
+                'tahap' => 'Selesai & ACC (SIPASTI)',
+                'petugas' => $jabatan,
+                'keterangan' => $catatan ?: 'Pengajuan surat telah disetujui (ACC) di SIPASTI.',
+                'status' => 'done',
+                'color' => 'bg-success-lt text-success',
+            ];
+        } elseif ($event === 'surat_revisi') {
+            $pengajuan->posisi = 'Revisi / Dikembalikan';
+            $pengajuan->posisi_badge = 'bg-danger-lt text-danger';
+            $pengajuan->sipasti_status = 'revisi';
+            $pengajuan->catatan_revisi = $catatan;
+            $tracking[] = [
+                'waktu' => $waktu,
+                'tahap' => 'Revisi / Dikembalikan (SIPASTI)',
+                'petugas' => $jabatan,
+                'keterangan' => $catatan ?: 'Surat dikembalikan untuk direvisi.',
+                'status' => 'current',
+                'color' => 'bg-danger-lt text-danger',
+            ];
+        } else {
+            $pengajuan->posisi = $posisiBaru;
+            $pengajuan->posisi_badge = 'bg-warning-lt text-warning';
+            $pengajuan->sipasti_status = 'diproses';
+            $tracking[] = [
+                'waktu' => $waktu,
+                'tahap' => $posisiBaru,
+                'petugas' => $jabatan,
+                'keterangan' => $catatan ?: "Berkas diteruskan ke {$posisiBaru}.",
+                'status' => 'current',
+                'color' => 'bg-warning-lt text-warning',
+            ];
+        }
+
+        $pengajuan->tracking = $tracking;
+        $pengajuan->sipasti_synced_at = now();
+        $pengajuan->save();
+
+        return $pengajuan->fresh();
+    }
+}
