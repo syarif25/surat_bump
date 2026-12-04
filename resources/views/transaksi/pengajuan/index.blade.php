@@ -553,7 +553,7 @@
                                 </div>
 
                                 <div class="col-md-6">
-                                    <label class="form-label required" for="add-file1">File 1: Naskah Surat (PDF)</label>
+                                    <label class="form-label required" for="add-file1">File 1: Lembar Pengantar Surat (PDF)</label>
                                     <input type="file" 
                                            class="form-control" 
                                            id="add-file1" 
@@ -572,7 +572,7 @@
                                 </div>
 
                                 <div class="col-md-6">
-                                    <label class="form-label" for="add-file2">File 2: Lampiran Pendukung (PDF, Opsional)</label>
+                                    <label class="form-label" for="add-file2">File 2: Lampiran Pendukung (PDF)</label>
                                     <input type="file" 
                                            class="form-control" 
                                            id="add-file2" 
@@ -946,10 +946,13 @@
                                         modal.hide();
                                     }
 
-                                    // Pastikan backdrop dan class modal-open bersih
+                                    // Pastikan backdrop dan class modal-open bersih setelah transisi modal
                                     setTimeout(() => {
-                                        if (!document.querySelector('.modal.show')) {
-                                            document.querySelectorAll('.modal-backdrop').forEach(el => el.remove());
+                                        document.querySelectorAll('.modal-backdrop').forEach(el => el.remove());
+                                        document.body.classList.remove('modal-open');
+                                        document.body.style.removeProperty('overflow');
+                                        document.body.style.removeProperty('padding-right');
+                                    }, 350);
                                             document.body.classList.remove('modal-open');
                                             document.body.style.removeProperty('overflow');
                                             document.body.style.removeProperty('padding-right');
