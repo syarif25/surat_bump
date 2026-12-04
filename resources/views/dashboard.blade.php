@@ -114,55 +114,5 @@
                 </div>
             </div>
         </div>
-
-        <!-- Recent Pengajuan Table -->
-        <div class="card shadow-sm">
-            <div class="card-header d-flex justify-content-between align-items-center">
-                <h3 class="card-title fw-bold mb-0">Pengajuan Terbaru</h3>
-                <a href="{{ route('pengajuan.index') }}" class="btn btn-outline-primary btn-sm">Lihat Semua</a>
-            </div>
-            <div class="table-responsive">
-                <table class="table table-vcenter card-table table-hover">
-                    <thead>
-                        <tr>
-                            <th>NO. PENGAJUAN</th>
-                            <th>PERIHAL</th>
-                            <th>TUJUAN</th>
-                            <th>JENIS SURAT</th>
-                            <th>POSISI</th>
-                            <th class="text-center">STATUS</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @forelse($recentPengajuan ?? [] as $item)
-                            @php
-                                $isSelesai = $item->sipasti_status === 'selesai' || str_contains($item->posisi ?? '', 'Selesai');
-                                $isRevisi = $item->sipasti_status === 'revisi' || str_contains($item->posisi ?? '', 'Revisi');
-                            @endphp
-                            <tr>
-                                <td class="font-monospace small fw-bold">{{ $item->no_pengajuan }}</td>
-                                <td class="fw-semibold">{{ $item->perihal }}</td>
-                                <td>{{ $item->tujuan }}</td>
-                                <td><span class="badge bg-azure-lt">{{ $item->jenis_surat }}</span></td>
-                                <td class="small">{{ $item->posisi }}</td>
-                                <td class="text-center">
-                                    @if($isSelesai)
-                                        <span class="badge bg-success text-white">FINISH</span>
-                                    @elseif($isRevisi)
-                                        <span class="badge bg-warning text-dark">REVISI</span>
-                                    @else
-                                        <span class="badge bg-warning-lt text-warning">DALAM PROSES</span>
-                                    @endif
-                                </td>
-                            </tr>
-                        @empty
-                            <tr>
-                                <td colspan="6" class="text-center py-4 text-secondary">Belum ada data pengajuan.</td>
-                            </tr>
-                        @endforelse
-                    </tbody>
-                </table>
-            </div>
-        </div>
     </div>
 </x-layouts.app>

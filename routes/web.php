@@ -117,6 +117,11 @@ Route::prefix('transaksi')->name('pengajuan.')->group(function () {
     Route::get('/pengajuan/{id}/preview/{fileType}', [PengajuanController::class, 'preview'])->name('preview');
     Route::post('/pengajuan/{id}/revisi', [PengajuanController::class, 'revisi'])->name('revisi');
     Route::get('/arsip', [PengajuanController::class, 'arsip'])->name('arsip');
+    Route::get('/arsip-surat-masuk', [\App\Http\Controllers\Transaksi\ArsipSuratMasukController::class, 'index'])->name('arsip_masuk');
+    Route::post('/arsip-surat-masuk', [\App\Http\Controllers\Transaksi\ArsipSuratMasukController::class, 'store'])->name('arsip_masuk.store');
+    Route::put('/arsip-surat-masuk/{id}', [\App\Http\Controllers\Transaksi\ArsipSuratMasukController::class, 'update'])->name('arsip_masuk.update');
+    Route::delete('/arsip-surat-masuk/{id}', [\App\Http\Controllers\Transaksi\ArsipSuratMasukController::class, 'destroy'])->name('arsip_masuk.destroy');
+    Route::get('/arsip-surat-masuk/{id}/preview', [\App\Http\Controllers\Transaksi\ArsipSuratMasukController::class, 'preview'])->name('arsip_masuk.preview');
     Route::get('/manajemen-pengajuan', [PengajuanController::class, 'manajemen'])->name('manajemen');
     Route::get('/manajemen-log', [PengajuanController::class, 'manajemenLog'])->name('log');
     Route::delete('/manajemen-log/{id}/{index}', [PengajuanController::class, 'destroyLog'])->name('log.destroy');

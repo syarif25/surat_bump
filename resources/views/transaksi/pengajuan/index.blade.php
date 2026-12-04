@@ -105,7 +105,6 @@
             <div class="container-xl">
                 <div class="row g-2 align-items-center">
                     <div class="col">
-                        <div class="page-pretitle">Transaksi Persuratan</div>
                         <h2 class="page-title">Pengajuan Surat</h2>
                     </div>
                     <div class="col-auto ms-auto d-print-none">
