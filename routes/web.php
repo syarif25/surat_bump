@@ -33,12 +33,19 @@ Route::get('/dashboard', function () {
     $revisiCount = $all->filter(fn ($p) => $p->sipasti_status === 'revisi' || str_contains($p->posisi ?? '', 'Revisi'))->count();
     $prosesCount = max(0, $totalPengajuan - $selesaiCount - $revisiCount);
 
+    $sekretariatCount = $all->filter(fn ($p) => stripos($p->posisi ?? '', 'Sekretariat') !== false)->count();
+    $bpk2mCount = $all->filter(fn ($p) => stripos($p->posisi ?? '', 'BPK2M') !== false)->count();
+    $bendaharaCount = $all->filter(fn ($p) => stripos($p->posisi ?? '', 'Bendahara') !== false)->count();
+
     return view('dashboard', [
         'stats' => [
             'total' => $totalPengajuan,
             'proses' => $prosesCount,
             'revisi' => $revisiCount,
             'selesai' => $selesaiCount,
+            'sekretariat' => $sekretariatCount,
+            'bpk2m' => $bpk2mCount,
+            'bendahara' => $bendaharaCount,
         ],
         'recentPengajuan' => $all->take(5),
     ]);

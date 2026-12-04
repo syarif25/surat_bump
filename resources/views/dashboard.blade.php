@@ -64,6 +64,37 @@
             </div>
         </div>
 
+        <!-- Posisi Surat Cards -->
+        <div class="row row-deck row-cards mb-4">
+            <div class="col-sm-4">
+                <div class="card shadow-sm">
+                    <div class="card-body">
+                        <div class="subheader text-primary">Posisi Sekretariat</div>
+                        <div class="h1 mb-1 mt-2 text-primary">{{ $stats['sekretariat'] ?? 0 }}</div>
+                        <div class="text-secondary small">Berkas di Sekretariat</div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-sm-4">
+                <div class="card shadow-sm">
+                    <div class="card-body">
+                        <div class="subheader text-azure">Posisi BPK2M</div>
+                        <div class="h1 mb-1 mt-2 text-azure">{{ $stats['bpk2m'] ?? 0 }}</div>
+                        <div class="text-secondary small">Berkas di BPK2M</div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-sm-4">
+                <div class="card shadow-sm">
+                    <div class="card-body">
+                        <div class="subheader text-purple">Posisi Bendahara</div>
+                        <div class="h1 mb-1 mt-2 text-purple">{{ $stats['bendahara'] ?? 0 }}</div>
+                        <div class="text-secondary small">Berkas di Bendahara</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
         <!-- Recent Pengajuan Table -->
         <div class="card shadow-sm">
             <div class="card-header d-flex justify-content-between align-items-center">
