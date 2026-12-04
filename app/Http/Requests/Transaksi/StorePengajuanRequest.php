@@ -23,6 +23,7 @@ class StorePengajuanRequest extends FormRequest
     public function rules(): array
     {
         return [
+            'nomor_surat' => ['required', 'string', 'max:150'],
             'perihal' => ['required', 'string', 'max:500'],
             'tujuan' => ['required', 'string', Rule::in(['Pengasuh', 'Ketua Yayasan', 'BPK2M', 'Bendahara'])],
             'jenis_surat' => ['required', 'string', 'max:255'],
@@ -39,6 +40,7 @@ class StorePengajuanRequest extends FormRequest
     public function messages(): array
     {
         return [
+            'nomor_surat.required' => 'Nomor surat wajib diisi.',
             'perihal.required' => 'Perihal surat wajib diisi.',
             'tujuan.required' => 'Tujuan surat wajib dipilih.',
             'tujuan.in' => 'Tujuan surat harus salah satu dari: Pengasuh, Ketua Yayasan, BPK2M, atau Bendahara.',

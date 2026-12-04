@@ -54,6 +54,7 @@ class PengajuanTest extends TestCase
         $file2 = UploadedFile::fake()->create('lampiran_acara.pdf', 200, 'application/pdf');
 
         $response = $this->post('/transaksi/pengajuan', [
+            'nomor_surat' => '001/BUMP/XII/2026',
             'perihal' => 'Pengajuan Bantuan Sarana Laboratorium Komputer BUMP',
             'tujuan' => 'Pengasuh',
             'jenis_surat' => 'Nota Dinas',
@@ -81,6 +82,7 @@ class PengajuanTest extends TestCase
         $invalidFile = UploadedFile::fake()->create('dokumen.docx', 500, 'application/vnd.openxmlformats-officedocument.wordprocessingml.document');
 
         $response = $this->post('/transaksi/pengajuan', [
+            'nomor_surat' => '002/BUMP/XII/2026',
             'perihal' => 'Pengajuan Naskah Uji Coba Format',
             'tujuan' => 'Bendahara',
             'jenis_surat' => 'Surat Pengantar',
@@ -97,6 +99,7 @@ class PengajuanTest extends TestCase
         $file1 = UploadedFile::fake()->create('dokumen.pdf', 100, 'application/pdf');
 
         $response = $this->post('/transaksi/pengajuan', [
+            'nomor_surat' => '003/BUMP/XII/2026',
             'perihal' => 'Pengajuan Naskah Salah Tujuan',
             'tujuan' => 'Instansi Luar Tak Dikenal',
             'jenis_surat' => 'Nota Dinas',

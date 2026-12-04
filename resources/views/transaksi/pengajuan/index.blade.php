@@ -157,8 +157,7 @@
                 <div class="card">
                     <div class="card-header d-flex justify-content-between align-items-center">
                         <div>
-                            <h3 class="card-title">Daftar Transaksi Pengajuan Surat</h3>
-                            <p class="card-subtitle mb-0">Kelola dan pantau alur verifikasi berkas pengajuan surat dinas.</p>
+                            
                         </div>
                         <div class="d-flex align-items-center gap-2" x-show="filterNo || filterPerihal || filterTujuan || filterJenis || filterStatus" x-cloak>
                             <span class="badge bg-blue-lt">Filter Aktif</span>
@@ -188,6 +187,11 @@
                                     <th class="w-1">
                                         <button type="button" class="table-sort" :class="sortCol === 'jenis_surat' ? (sortAsc ? 'asc' : 'desc') : ''" @click="sortBy('jenis_surat')">
                                             Jenis Surat
+                                        </button>
+                                    </th>
+                                    <th class="w-1">
+                                        <button type="button" class="table-sort" :class="sortCol === 'posisi' ? (sortAsc ? 'asc' : 'desc') : ''" @click="sortBy('posisi')">
+                                            Posisi
                                         </button>
                                     </th>
                                     <th class="w-1">
@@ -227,6 +231,9 @@
                                         </select>
                                     </th>
                                     <th class="py-2">
+                                        <input type="text" class="form-control form-control-sm" placeholder="Filter Posisi..." x-model="filterPosisi">
+                                    </th>
+                                    <th class="py-2">
                                         <span class="text-secondary small">&nbsp;</span>
                                     </th>
                                     <th class="py-2 text-center">
@@ -243,10 +250,10 @@
                             </thead>
                             <tbody>
                                 <!-- Data Baris Pengajuan (Reaktif via Alpine.js) -->
-                                <template x-for="(item, index) in filteredPengajuan" :key="item.id">
+                                <template x-for="(item, index) in paginatedPengajuan" :key="item.id">
                                     <tr>
                                         <td class="text-center">
-                                            <span class="text-secondary fw-medium" x-text="index + 1"></span>
+                                            <span class="text-secondary fw-medium" x-text="(currentPage - 1) * perPage + index + 1"></span>
                                         </td>
                                         <td>
                                             <div class="fw-semibold text-dark text-wrap" style="max-width: 320px;" x-text="item.perihal"></div>
@@ -258,30 +265,44 @@
                                             <span class="badge bg-indigo-lt" x-text="item.jenis_surat"></span>
                                         </td>
                                         <td>
+                                            <div class="fw-bold text-dark" x-text="(item.posisi || '-').split(' (')[0]"></div>
+                                            <div class="text-secondary small" x-show="(item.posisi || '').includes('(')" x-text="'(' + (item.posisi || '').split(' (')[1]"></div>
+                                        </td>
+                                        <td>
                                             <span class="text-secondary small" x-text="item.tgl_kirim"></span>
                                         </td>
 
-                                        <!-- KOLOM AKSI: PENGANTAR + BADGE DALAM PROSES (SESUAI GAMBAR) -->
+                                        <!-- KOLOM AKSI: STATUS (DALAM PROSES / REVISI BERKAS / FINISH) -->
                                         <td class="text-center align-middle">
-                                            <div class="d-flex flex-column align-items-center justify-content-center gap-1">
-                                                <!-- Tombol PENGANTAR -->
-                                                <button type="button" 
-                                                        class="btn-pengantar-pill d-inline-flex align-items-center gap-1" 
-                                                        @click="openPengantar(item)">
-                                                    <svg xmlns="http://www.w3.org/2000/svg" class="icon icon-xs" width="16" height="16" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M17 17h2a2 2 0 0 0 2 -2v-4a2 2 0 0 0 -2 -2h-14a2 2 0 0 0 -2 2v4a2 2 0 0 0 2 2h2"/><path d="M17 9v-4a2 2 0 0 0 -2 -2h-6a2 2 0 0 0 -2 2v4"/><path d="M7 13m0 2a2 2 0 0 1 2 -2h6a2 2 0 0 1 2 2v4a2 2 0 0 1 -2 2h-6a2 2 0 0 1 -2 -2z"/></svg>
-                                                    <span>PENGANTAR</span>
+                                            <template x-if="item.sipasti_status === 'revisi' || (item.posisi && item.posisi.includes('Revisi'))">
+                                                <button type="button" class="btn btn-warning btn-sm fw-bold d-inline-flex align-items-center gap-1" @click="openRevisi(item)">
+                                                    <svg xmlns="http://www.w3.org/2000/svg" class="icon icon-sm" width="16" height="16" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M7 7h-1a2 2 0 0 0 -2 2v9a2 2 0 0 0 2 2h9a2 2 0 0 0 2 -2v-1"/><path d="M20.385 6.585a2.1 2.1 0 0 0 -2.97 -2.97l-8.415 8.385v3h3l8.385 -8.415z"/><path d="M16 5l3 3"/></svg>
+                                                    <span>REVISI BERKAS</span>
                                                 </button>
-
-                                                <!-- Status Badge (DALAM PROSES / REVISI / SELESAI) -->
-                                                <span :class="item.posisi && item.posisi.includes('Selesai') ? 'badge-selesai' : (item.posisi && item.posisi.includes('Revisi') ? 'badge-revisi' : 'badge-proses')"
-                                                      x-text="item.posisi && item.posisi.includes('Selesai') ? 'SELESAI' : (item.posisi && item.posisi.includes('Revisi') ? 'REVISI' : 'DALAM PROSES')">
+                                            </template>
+                                            <template x-if="item.sipasti_status === 'selesai' || (item.posisi && item.posisi.includes('Selesai'))">
+                                                <span class="badge bg-success text-white fw-bold d-inline-flex align-items-center gap-1 px-2 py-1" style="font-size: 0.78rem;">
+                                                    <svg xmlns="http://www.w3.org/2000/svg" class="icon icon-sm" width="15" height="15" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M12 12m-9 0a9 9 0 1 0 18 0a9 9 0 1 0 -18 0" /><path d="M9 12l2 2l4 -4" /></svg>
+                                                    <span>FINISH</span>
                                                 </span>
-                                            </div>
+                                            </template>
+                                            <template x-if="item.sipasti_status !== 'revisi' && item.sipasti_status !== 'selesai' && (!item.posisi || (!item.posisi.includes('Revisi') && !item.posisi.includes('Selesai')))">
+                                                <span class="badge-proses">DALAM PROSES</span>
+                                            </template>
                                         </td>
 
                                         <!-- KOLOM DETAIL: LACAK, FILE1, FILE2 (SESUAI GAMBAR) -->
                                         <td class="text-center align-middle">
                                             <div class="d-flex align-items-center justify-content-center gap-1">
+                                                <!-- Tombol EDIT -->
+                                                <button type="button"
+                                                        class="btn-action-box"
+                                                        @click="openEdit(item)"
+                                                        title="Edit Pengajuan">
+                                                    <svg xmlns="http://www.w3.org/2000/svg" class="icon" width="16" height="16" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M7 7h-1a2 2 0 0 0 -2 2v9a2 2 0 0 0 2 2h9a2 2 0 0 0 2 -2v-1"/><path d="M20.385 6.585a2.1 2.1 0 0 0 -2.97 -2.97l-8.415 8.385v3h3l8.385 -8.415z"/><path d="M16 5l3 3"/></svg>
+                                                    <span class="mt-1">EDIT</span>
+                                                </button>
+
                                                 <!-- Tombol LACAK -->
                                                 <button type="button" 
                                                         class="btn-action-box" 
@@ -327,14 +348,30 @@
                         </table>
                     </div>
 
-                    <div class="card-footer d-flex align-items-center justify-content-between">
-                        <p class="m-0 text-secondary small">
-                            Menampilkan <strong class="text-dark" x-text="filteredPengajuan.length"></strong> dari <span x-text="pengajuanList.length"></span> berkas pengajuan
-                        </p>
-                        <div class="text-secondary small" x-show="sortCol">
-                            Diurutkan berdasarkan: <span class="fw-medium text-dark text-capitalize" x-text="sortCol.replace(/_/g, ' ')"></span> 
-                            (<span x-text="sortAsc ? 'A-Z' : 'Z-A'"></span>)
+                    <div class="card-footer d-flex flex-column flex-md-row align-items-center justify-content-between gap-2">
+                        <div class="d-flex align-items-center gap-2">
+                            <span class="text-secondary small">Show</span>
+                            <select class="form-select form-select-sm w-auto" x-model.number="perPage" @change="currentPage = 1">
+                                <option value="10">10</option>
+                                <option value="25">25</option>
+                                <option value="50">50</option>
+                                <option value="100">100</option>
+                            </select>
+                            <span class="text-secondary small">entries &bull; Menampilkan <strong class="text-dark" x-text="paginatedPengajuan.length"></strong> dari <span x-text="filteredPengajuan.length"></span> berkas</span>
                         </div>
+                        <ul class="pagination m-0" x-show="totalPages > 1">
+                            <li class="page-item" :class="currentPage <= 1 ? 'disabled' : ''">
+                                <a class="page-link" href="#" @click.prevent="if (currentPage > 1) currentPage--">Previous</a>
+                            </li>
+                            <template x-for="page in totalPages" :key="page">
+                                <li class="page-item" :class="currentPage === page ? 'active' : ''">
+                                    <a class="page-link" href="#" @click.prevent="currentPage = page" x-text="page"></a>
+                                </li>
+                            </template>
+                            <li class="page-item" :class="currentPage >= totalPages ? 'disabled' : ''">
+                                <a class="page-link" href="#" @click.prevent="if (currentPage < totalPages) currentPage++">Next</a>
+                            </li>
+                        </ul>
                     </div>
                 </div>
             </div>
@@ -411,92 +448,69 @@
             </div>
         </div>
 
-        <!-- MODAL LACAK ALUR PENGAJUAN (TIMELINE) -->
+        <!-- MODAL LACAK ALUR PENGAJUAN (FORMAT TABEL RIWAYAT SIPASTI) -->
         <div class="modal modal-blur fade" id="modal-lacak-pengajuan" tabindex="-1" role="dialog" aria-hidden="true">
-            <div class="modal-dialog modal-dialog-centered modal-lg" role="document">
+            <div class="modal-dialog modal-dialog-centered modal-xl" role="document">
                 <div class="modal-content" x-show="selectedItem">
-                    <div class="modal-header">
-                        <div>
-                            <h5 class="modal-title d-flex align-items-center gap-2">
-                                <svg xmlns="http://www.w3.org/2000/svg" class="icon text-primary" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M12 18.5l7.265 2.463c.72 .245 1.408 -.378 1.282 -1.132l-2.047 -12.331a1.2 1.2 0 0 0 -.343 -.672l-8.157 -8.158a1.2 1.2 0 0 0 -1.697 0l-8.157 8.158a1.2 1.2 0 0 0 -.343 .672l-2.047 12.331c-.126 .754 .562 1.377 1.282 1.132l7.265 -2.463z"/><path d="M12 2v20"/></svg>
-                                <span>Lacak Alur Pengajuan Surat</span>
-                            </h5>
-                            <div class="text-secondary small mt-1">
-                                No: <strong class="text-dark font-monospace" x-text="selectedItem ? selectedItem.no_pengajuan : ''"></strong> 
-                                &bull; <span x-text="selectedItem ? selectedItem.jenis_surat : ''"></span>
-                            </div>
-                        </div>
-                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    <div class="modal-header bg-primary text-white">
+                        <h5 class="modal-title d-flex align-items-center gap-2 text-white">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="icon" width="20" height="20" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M12 8l0 4l2 2"/><path d="M3.05 11a9 9 0 1 1 .5 4m-.5 5v-5h5"/></svg>
+                            <span>Riwayat Pengajuan</span>
+                        </h5>
+                        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
                     </div>
 
-                    <div class="modal-body">
-                        <!-- Ringkasan Singkat Surat -->
-                        <div class="card bg-body-tertiary border-0 mb-4">
-                            <div class="card-body py-3">
-                                <div class="row g-2">
-                                    <div class="col-md-8">
-                                        <div class="text-secondary small">Perihal Surat:</div>
-                                        <div class="fw-bold text-dark fs-3" x-text="selectedItem ? selectedItem.perihal : ''"></div>
-                                        <div class="text-secondary small mt-1">
-                                            Tujuan: <span class="fw-semibold text-dark" x-text="selectedItem ? selectedItem.tujuan : ''"></span>
-                                        </div>
-                                    </div>
-                                    <div class="col-md-4 text-md-end">
-                                        <div class="text-secondary small">Status Saat Ini:</div>
-                                        <div class="mt-1">
-                                            <span :class="selectedItem && selectedItem.posisi && selectedItem.posisi.includes('Selesai') ? 'badge-selesai' : 'badge-proses'"
-                                                  x-text="selectedItem && selectedItem.posisi && selectedItem.posisi.includes('Selesai') ? 'SELESAI' : 'DALAM PROSES'">
-                                            </span>
-                                        </div>
-                                        <div class="text-secondary small mt-1">
-                                            Tgl Kirim: <span x-text="selectedItem ? selectedItem.tgl_kirim : ''"></span>
-                                        </div>
-                                    </div>
-                                </div>
+                    <div class="modal-body p-4">
+                        <!-- Grid Header Informasi Surat -->
+                        <div class="row mb-4 p-3 bg-body-tertiary border rounded">
+                            <div class="col-md-6">
+                                <small class="text-secondary d-block">Pengirim</small>
+                                <strong class="text-dark">BUMP</strong>
+                                <small class="text-secondary d-block mt-2">Tujuan</small>
+                                <strong class="text-dark" x-text="selectedItem ? selectedItem.tujuan : '-'"></strong>
+                            </div>
+                            <div class="col-md-6">
+                                <small class="text-secondary d-block">Nomor Surat</small>
+                                <strong class="text-dark font-monospace" x-text="selectedItem ? (selectedItem.nomor_surat || selectedItem.no_pengajuan) : '-'"></strong>
+                                <small class="text-secondary d-block mt-2">Perihal</small>
+                                <strong class="text-dark" x-text="selectedItem ? selectedItem.perihal : '-'"></strong>
                             </div>
                         </div>
 
-                        <!-- Tabler Timeline Lacak Alur -->
-                        <div class="px-2">
-                            <h4 class="mb-3 text-secondary">Riwayat Progres & Alur Dokumen:</h4>
-                            <ul class="timeline">
-                                <template x-if="selectedItem && selectedItem.tracking">
-                                    <template x-for="(step, idx) in selectedItem.tracking" :key="idx">
-                                        <li class="timeline-event">
-                                            <div class="timeline-event-icon" :class="step.color">
-                                                <template x-if="step.status === 'done'">
-                                                    <svg xmlns="http://www.w3.org/2000/svg" class="icon icon-sm" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M5 12l5 5l10 -10"/></svg>
-                                                </template>
-                                                <template x-if="step.status === 'current'">
-                                                    <svg xmlns="http://www.w3.org/2000/svg" class="icon icon-sm" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M12 12m-9 0a9 9 0 1 0 18 0a9 9 0 1 0 -18 0"/><path d="M12 7v5l3 3"/></svg>
-                                                </template>
-                                                <template x-if="step.status === 'pending'">
-                                                    <svg xmlns="http://www.w3.org/2000/svg" class="icon icon-sm" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M12 12m-1 0a1 1 0 1 0 2 0a1 1 0 1 0 -2 0"/></svg>
-                                                </template>
-                                            </div>
-
-                                            <div class="card timeline-event-card">
-                                                <div class="card-body py-2 px-3">
-                                                    <div class="d-flex justify-content-between align-items-center mb-1">
-                                                        <h4 class="card-title mb-0" :class="step.status === 'pending' ? 'text-secondary' : 'text-dark'" x-text="step.tahap"></h4>
-                                                        <span class="text-secondary small font-monospace" x-text="step.waktu"></span>
-                                                    </div>
-                                                    <div class="text-primary small fw-medium mb-1" x-text="step.petugas"></div>
-                                                    <p class="text-secondary small mb-0" x-text="step.keterangan"></p>
-                                                </div>
-                                            </div>
-                                        </li>
+                        <!-- Tabel Riwayat Kronologis -->
+                        <div class="table-responsive">
+                            <table class="table table-bordered table-striped table-hover text-dark">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th class="text-dark fw-bold">Tanggal</th>
+                                        <th class="text-dark fw-bold">Posisi</th>
+                                        <th class="text-dark fw-bold">Catatan</th>
+                                        <th class="text-dark fw-bold">Durasi</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <template x-if="!selectedItem || !selectedItem.tracking || selectedItem.tracking.length === 0">
+                                        <tr>
+                                            <td colspan="4" class="text-center text-secondary py-3">Belum ada riwayat.</td>
+                                        </tr>
                                     </template>
-                                </template>
-                            </ul>
+                                    <template x-if="selectedItem && selectedItem.tracking">
+                                        <template x-for="(step, idx) in selectedItem.tracking" :key="idx">
+                                            <tr>
+                                                <td class="font-monospace small" x-text="step.waktu || '-'"></td>
+                                                <td class="fw-semibold" x-text="step.tahap || '-'"></td>
+                                                <td x-text="step.keterangan || '-'"></td>
+                                                <td class="small" x-text="step.durasi || '-'"></td>
+                                            </tr>
+                                        </template>
+                                    </template>
+                                </tbody>
+                            </table>
                         </div>
                     </div>
 
                     <div class="modal-footer">
-                        <button type="button" class="btn btn-secondary me-auto" data-bs-dismiss="modal">Tutup</button>
-                        <button type="button" class="btn btn-outline-primary" @click="downloadOrPreview(selectedItem, 'file1')">
-                            Unduh File 1 (Naskah)
-                        </button>
+                        <button type="button" class="btn btn-outline-secondary ms-auto" data-bs-dismiss="modal">Tutup</button>
                     </div>
                 </div>
             </div>
@@ -536,6 +550,11 @@
                                             </option>
                                         @endforeach
                                     </select>
+                                </div>
+
+                                <div class="col-12">
+                                    <label class="form-label required" for="add-nomor-surat">Nomor Surat</label>
+                                    <input type="text" class="form-control" id="add-nomor-surat" name="nomor_surat" value="{{ old('nomor_surat') }}" placeholder="Contoh: 001/BUMP/XII/2026" :disabled="isUploading" required>
                                 </div>
 
                                 <div class="col-12">
@@ -621,6 +640,159 @@
             </div>
         </div>
 
+        <!-- MODAL UPLOAD REVISI PENGAJUAN (FORMAT SIPASTI) -->
+        <div class="modal modal-blur fade" id="modal-revisi-pengajuan" tabindex="-1" role="dialog" aria-hidden="true">
+            <div class="modal-dialog modal-lg modal-dialog-centered" role="document">
+                <div class="modal-content">
+                    <div class="modal-header bg-warning text-white">
+                        <h5 class="modal-title fw-bold d-flex align-items-center gap-2">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="icon" width="20" height="20" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M7 7h-1a2 2 0 0 0 -2 2v9a2 2 0 0 0 2 2h9a2 2 0 0 0 2 -2v-1" /><path d="M20.385 6.585a2.1 2.1 0 0 0 -2.97 -2.97l-8.415 8.385v3h3l8.385 -8.415z" /><path d="M16 5l3 3" /></svg>
+                            Revisi Pengajuan
+                        </h5>
+                        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <form @submit.prevent="submitRevisi($event)" autocomplete="off">
+                        <div class="modal-body p-4">
+                            <div class="alert alert-info mb-3" x-show="revisiCatatanDariSipasti">
+                                <div class="fw-bold small text-uppercase mb-1">Catatan Revisi</div>
+                                <div class="small" x-text="revisiCatatanDariSipasti"></div>
+                            </div>
+
+                            <div class="row g-3 mb-3">
+                                <div class="col-md-6">
+                                    <label class="form-label required text-uppercase small fw-bold" for="revisi-nomor-surat">Nomor Surat</label>
+                                    <input type="text" class="form-control" id="revisi-nomor-surat" name="nomor_surat" x-model="revisiForm.nomor_surat" required>
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label required text-uppercase small fw-bold" for="revisi-jenis-surat">Jenis Surat</label>
+                                    <select class="form-select" id="revisi-jenis-surat" name="jenis_surat" x-model="revisiForm.jenis_surat" required>
+                                        <option value="">-- Pilih Jenis Surat --</option>
+                                        @foreach($jenisSuratList as $j)
+                                            <option value="{{ $j->jenis_surat }}">{{ $j->jenis_surat }}</option>
+                                        @endforeach
+                                    </select>
+                                </div>
+                                <div class="col-12">
+                                    <label class="form-label required text-uppercase small fw-bold" for="revisi-perihal">Perihal</label>
+                                    <input type="text" class="form-control" id="revisi-perihal" name="perihal" x-model="revisiForm.perihal" required>
+                                </div>
+                            </div>
+
+                            <!-- FILE PENGESAHAN -->
+                            <div class="card mb-3">
+                                <div class="card-body p-3">
+                                    <div class="fw-bold text-uppercase small mb-2">File Pengesahan</div>
+                                    <div class="d-flex gap-4 mb-2">
+                                        <label class="form-check">
+                                            <input class="form-check-input" type="radio" name="ubah_file1" value="tidak" x-model="revisiForm.ubah_file1">
+                                            <span class="form-check-label">Tidak Ada Perubahan</span>
+                                        </label>
+                                        <label class="form-check">
+                                            <input class="form-check-input" type="radio" name="ubah_file1" value="ya" x-model="revisiForm.ubah_file1">
+                                            <span class="form-check-label">Ada Perubahan</span>
+                                        </label>
+                                    </div>
+                                    <div x-show="revisiForm.ubah_file1 === 'ya'" class="mt-2">
+                                        <label class="form-label text-uppercase small text-secondary" for="revisi-file1">Upload File Pengesahan Baru (PDF)</label>
+                                        <input type="file" class="form-control" id="revisi-file1" name="file1" accept=".pdf,application/pdf" :required="revisiForm.ubah_file1 === 'ya'">
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- FILE LAMPIRAN -->
+                            <div class="card mb-3">
+                                <div class="card-body p-3">
+                                    <div class="fw-bold text-uppercase small mb-2">File Lampiran</div>
+                                    <div class="d-flex gap-4 mb-2">
+                                        <label class="form-check">
+                                            <input class="form-check-input" type="radio" name="ubah_file2" value="tidak" x-model="revisiForm.ubah_file2">
+                                            <span class="form-check-label">Tidak Ada Perubahan</span>
+                                        </label>
+                                        <label class="form-check">
+                                            <input class="form-check-input" type="radio" name="ubah_file2" value="ya" x-model="revisiForm.ubah_file2">
+                                            <span class="form-check-label">Ada Perubahan</span>
+                                        </label>
+                                    </div>
+                                    <div x-show="revisiForm.ubah_file2 === 'ya'" class="mt-2">
+                                        <label class="form-label text-uppercase small text-secondary" for="revisi-file2">Upload File Lampiran Baru</label>
+                                        <input type="file" class="form-control" id="revisi-file2" name="file2" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" :required="revisiForm.ubah_file2 === 'ya'">
+                                        <small class="form-hint">Format: PDF / JPG / PNG</small>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- KIRIM REVISI KE -->
+                            <div class="mb-1">
+                                <label class="form-label required text-uppercase small fw-bold text-danger" for="revisi-tujuan">Kirim Revisi Ke</label>
+                                <select class="form-select" id="revisi-tujuan" name="tujuan" x-model="revisiForm.tujuan" required>
+                                    <option value="">--Pilih Tujuan--</option>
+                                    @foreach($tujuanOptions as $opt)
+                                        <option value="{{ $opt }}">{{ $opt }}</option>
+                                    @endforeach
+                                </select>
+                            </div>
+                        </div>
+                        <div class="modal-footer">
+                            <button type="button" class="btn btn-outline-secondary rounded-pill px-4" data-bs-dismiss="modal">BATAL</button>
+                            <button type="submit" class="btn btn-warning text-dark fw-bold rounded-pill px-4" :disabled="isUploading">KIRIM REVISI</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- MODAL EDIT PENGAJUAN -->
+        <div class="modal modal-blur fade" id="modal-edit-pengajuan" tabindex="-1" role="dialog" aria-hidden="true">
+            <div class="modal-dialog modal-lg modal-dialog-centered" role="document">
+                <div class="modal-content">
+                    <div class="modal-header bg-primary text-white">
+                        <h5 class="modal-title fw-bold">Edit Pengajuan Surat</h5>
+                        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <form @submit.prevent="submitEdit($event)" autocomplete="off">
+                        <div class="modal-body p-4">
+                            <div class="row g-3">
+                                <div class="col-md-6">
+                                    <label class="form-label required" for="edit-jenis-surat">Jenis Surat</label>
+                                    <select class="form-select" id="edit-jenis-surat" name="jenis_surat" x-model="editForm.jenis_surat" required>
+                                        <option value="">-- Pilih Jenis Surat --</option>
+                                        @foreach($jenisSuratList as $j)
+                                            <option value="{{ $j->jenis_surat }}">{{ $j->jenis_surat }}</option>
+                                        @endforeach
+                                    </select>
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label required" for="edit-tujuan">Tujuan</label>
+                                    <select class="form-select" id="edit-tujuan" name="tujuan" x-model="editForm.tujuan" required>
+                                        <option value="">-- Pilih Tujuan --</option>
+                                        @foreach($tujuanOptions as $opt)
+                                            <option value="{{ $opt }}">{{ $opt }}</option>
+                                        @endforeach
+                                    </select>
+                                </div>
+                                <div class="col-12">
+                                    <label class="form-label required" for="edit-perihal">Perihal Surat</label>
+                                    <input type="text" class="form-control" id="edit-perihal" name="perihal" x-model="editForm.perihal" required>
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label" for="edit-file1">Ganti File 1: Naskah Surat (PDF, Opsional)</label>
+                                    <input type="file" class="form-control" id="edit-file1" name="file1" accept=".pdf,application/pdf">
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label" for="edit-file2">Ganti File 2: Lampiran (PDF, Opsional)</label>
+                                    <input type="file" class="form-control" id="edit-file2" name="file2" accept=".pdf,application/pdf">
+                                </div>
+                            </div>
+                        </div>
+                        <div class="modal-footer">
+                            <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Batal</button>
+                            <button type="submit" class="btn btn-primary fw-bold" :disabled="isUploading">Simpan Perubahan</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+
         <!-- MODAL PREVIEW DOKUMEN PDF -->
         <div class="modal modal-blur fade" id="modal-preview-file" tabindex="-1" role="dialog" aria-hidden="true">
             <div class="modal-dialog modal-xl modal-dialog-centered" role="document">
@@ -671,12 +843,16 @@
                 filterPerihal: '',
                 filterTujuan: '',
                 filterJenis: '',
+                filterPosisi: '',
                 filterStatus: '',
                 selectedItem: null,
                 selectedPengantar: null,
                 previewFileName: '',
                 previewLabel: '',
                 previewUrl: '',
+                revisiId: '',
+                revisiCatatanDariSipasti: '',
+                selectedRevisiItem: null,
 
                 // Upload Progress State
                 isUploading: false,
@@ -863,7 +1039,21 @@
                     this.filterPerihal = '';
                     this.filterTujuan = '';
                     this.filterJenis = '';
+                    this.filterPosisi = '';
                     this.filterStatus = '';
+                },
+
+                perPage: 10,
+                currentPage: 1,
+
+                get totalPages() {
+                    return Math.max(1, Math.ceil(this.filteredPengajuan.length / this.perPage));
+                },
+
+                get paginatedPengajuan() {
+                    if (this.currentPage > this.totalPages) this.currentPage = this.totalPages;
+                    const start = (this.currentPage - 1) * this.perPage;
+                    return this.filteredPengajuan.slice(start, start + this.perPage);
                 },
 
                 get filteredPengajuan() {
@@ -872,12 +1062,13 @@
                         const matchPerihal = !this.filterPerihal || (item.perihal || '').toLowerCase().includes(this.filterPerihal.toLowerCase());
                         const matchTujuan = !this.filterTujuan || item.tujuan === this.filterTujuan;
                         const matchJenis = !this.filterJenis || item.jenis_surat === this.filterJenis;
+                        const matchPosisi = !this.filterPosisi || (item.posisi || '').toLowerCase().includes(this.filterPosisi.toLowerCase());
                         const matchStatus = !this.filterStatus || (
                             this.filterStatus === 'SELESAI'
                                 ? (item.posisi && item.posisi.includes('Selesai'))
                                 : (!item.posisi || !item.posisi.includes('Selesai'))
                         );
-                        return matchNo && matchPerihal && matchTujuan && matchJenis && matchStatus;
+                        return matchNo && matchPerihal && matchTujuan && matchJenis && matchPosisi && matchStatus;
                     });
 
                     if (this.sortCol) {
@@ -907,13 +1098,139 @@
                     }
                 },
 
+                editId: null,
+                editForm: {
+                    jenis_surat: '',
+                    tujuan: '',
+                    perihal: '',
+                },
+                openEdit(item) {
+                    this.editId = item.id;
+                    this.editForm = {
+                        jenis_surat: item.jenis_surat || '',
+                        tujuan: item.tujuan || '',
+                        perihal: item.perihal || '',
+                    };
+                    const modalEl = document.getElementById('modal-edit-pengajuan');
+                    if (modalEl && window.bootstrap && window.bootstrap.Modal) {
+                        bootstrap.Modal.getOrCreateInstance(modalEl).show();
+                    }
+                },
+
+                async submitEdit(e) {
+                    const form = e.target;
+                    const formData = new FormData(form);
+                    formData.append('_method', 'PUT');
+                    this.isUploading = true;
+
+                    try {
+                        const response = await fetch(`{{ url('transaksi/pengajuan') }}/${this.editId}`, {
+                            method: 'POST',
+                            headers: {
+                                'Accept': 'application/json',
+                                'X-CSRF-TOKEN': '{{ csrf_token() }}'
+                            },
+                            body: formData
+                        });
+
+                        const resData = await response.json();
+                        if (!response.ok) {
+                            Swal.fire({ icon: 'error', title: 'Gagal Menyimpan', text: resData.message || 'Periksa kembali isian Anda.' });
+                            return;
+                        }
+
+                        if (resData.data) {
+                            const idx = this.pengajuanList.findIndex(p => p.id === this.editId);
+                            if (idx !== -1) this.pengajuanList[idx] = resData.data;
+                        }
+
+                        const modalEl = document.getElementById('modal-edit-pengajuan');
+                        if (modalEl && window.bootstrap && window.bootstrap.Modal) {
+                            bootstrap.Modal.getOrCreateInstance(modalEl).hide();
+                        }
+                        form.reset();
+
+                        Swal.fire({ icon: 'success', title: 'Berhasil!', text: resData.message || 'Perubahan pengajuan disimpan.', timer: 2000, showConfirmButton: false });
+                    } catch (err) {
+                        Swal.fire({ icon: 'error', title: 'Kesalahan Jaringan', text: err.message });
+                    } finally {
+                        this.isUploading = false;
+                    }
+                },
+
+                revisiForm: {
+                    nomor_surat: '',
+                    jenis_surat: '',
+                    perihal: '',
+                    tujuan: '',
+                    ubah_file1: 'tidak',
+                    ubah_file2: 'tidak',
+                },
+                openRevisi(item) {
+                    this.selectedRevisiItem = item;
+                    this.revisiId = item.id;
+                    this.revisiCatatanDariSipasti = item.catatan_revisi || '';
+                    this.revisiForm = {
+                        nomor_surat: item.nomor_surat || item.no_pengajuan || '',
+                        jenis_surat: item.jenis_surat || '',
+                        perihal: item.perihal || '',
+                        tujuan: item.tujuan || '',
+                        ubah_file1: 'tidak',
+                        ubah_file2: 'tidak',
+                    };
+                    const modalEl = document.getElementById('modal-revisi-pengajuan');
+                    if (modalEl && window.bootstrap && window.bootstrap.Modal) {
+                        bootstrap.Modal.getOrCreateInstance(modalEl).show();
+                    }
+                },
+
+                async submitRevisi(e) {
+                    const form = e.target;
+                    const formData = new FormData(form);
+                    this.isUploading = true;
+
+                    try {
+                        const response = await fetch(`{{ url('transaksi/pengajuan') }}/${this.revisiId}/revisi`, {
+                            method: 'POST',
+                            headers: {
+                                'Accept': 'application/json',
+                                'X-CSRF-TOKEN': '{{ csrf_token() }}'
+                            },
+                            body: formData
+                        });
+
+                        const resData = await response.json();
+                        if (!response.ok) {
+                            Swal.fire({ icon: 'error', title: 'Gagal Mengirim Revisi', text: resData.message || 'Periksa kembali berkas PDF Anda.' });
+                            return;
+                        }
+
+                        if (resData.data) {
+                            const idx = this.pengajuanList.findIndex(p => p.id === this.revisiId);
+                            if (idx !== -1) this.pengajuanList[idx] = resData.data;
+                        }
+
+                        const modalEl = document.getElementById('modal-revisi-pengajuan');
+                        if (modalEl && window.bootstrap && window.bootstrap.Modal) {
+                            bootstrap.Modal.getOrCreateInstance(modalEl).hide();
+                        }
+                        form.reset();
+
+                        Swal.fire({ icon: 'success', title: 'Berhasil!', text: resData.message, timer: 2000, showConfirmButton: false });
+                    } catch (err) {
+                        Swal.fire({ icon: 'error', title: 'Kesalahan Jaringan', text: err.message });
+                    } finally {
+                        this.isUploading = false;
+                    }
+                },
+
                 downloadOrPreview(item, type) {
                     const filePath = type === 'file2' ? item.file2_path : item.file1_path;
                     const fileName = type === 'file2' ? item.file2 : item.file1;
 
                     this.previewLabel = 'Pratinjau Dokumen';
                     this.previewFileName = fileName || 'Dokumen.pdf';
-                    this.previewUrl = filePath ? `{{ url('transaksi/pengajuan') }}/${item.id}/preview/${type}` : '';
+                    this.previewUrl = filePath ? `{{ url('transaksi/pengajuan') }}/${item.id}/preview/${type}?v=${Date.now()}` : '';
 
                     const modalEl = document.getElementById('modal-preview-file');
                     if (modalEl && window.bootstrap && window.bootstrap.Modal) {

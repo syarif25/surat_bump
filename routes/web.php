@@ -81,6 +81,11 @@ Route::prefix('transaksi')->name('pengajuan.')->group(function () {
     Route::delete('/pengajuan/{id}', [PengajuanController::class, 'destroy'])->name('destroy');
     Route::get('/pengajuan/{id}/download/{fileType}', [PengajuanController::class, 'download'])->name('download');
     Route::get('/pengajuan/{id}/preview/{fileType}', [PengajuanController::class, 'preview'])->name('preview');
+    Route::post('/pengajuan/{id}/revisi', [PengajuanController::class, 'revisi'])->name('revisi');
+    Route::get('/arsip', [PengajuanController::class, 'arsip'])->name('arsip');
+    Route::get('/manajemen-pengajuan', [PengajuanController::class, 'manajemen'])->name('manajemen');
+    Route::get('/manajemen-log', [PengajuanController::class, 'manajemenLog'])->name('log');
+    Route::delete('/manajemen-log/{id}/{index}', [PengajuanController::class, 'destroyLog'])->name('log.destroy');
 });
 
 // Alias shortcut for /pengajuan

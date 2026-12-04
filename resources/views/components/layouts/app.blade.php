@@ -7,6 +7,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
     <meta http-equiv="X-UA-Compatible" content="ie=edge"/>
     <title>{{ $title ? $title . ' - ' : '' }}e-Surat BUMP</title>
+    <link rel="icon" type="image/png" href="{{ asset('p2s2.png') }}"/>
     
     <!-- Tabler Core CSS -->
     <link href="{{ asset('vendor/tabler/css/tabler.min.css') }}" rel="stylesheet"/>
@@ -47,7 +48,7 @@
                 <!-- Brand / Logo -->
                 <h1 class="navbar-brand navbar-brand-autodark">
                     <a href="{{ route('dashboard') }}" class="d-flex align-items-center gap-2 text-decoration-none">
-                        <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon text-primary"><path d="M3 7a2 2 0 0 1 2 -2h14a2 2 0 0 1 2 2v10a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2v-10z"/><path d="M3 7l9 6l9 -6"/></svg>
+                        <img src="{{ asset('p2s2.png') }}" alt="Logo e-Surat BUMP" width="28" height="28" class="rounded" style="object-fit: contain;">
                         <span class="fs-2 fw-bold text-dark">e-Surat BUMP</span>
                     </a>
                 </h1>
@@ -89,11 +90,37 @@
                                     <svg xmlns="http://www.w3.org/2000/svg" class="icon" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M14 3v4a1 1 0 0 0 1 1h4"/><path d="M17 21h-10a2 2 0 0 1 -2 -2v-14a2 2 0 0 1 2 -2h7l5 5v11a2 2 0 0 1 -2 2z"/><path d="M12 11v6"/><path d="M9 14l3 -3l3 3"/></svg>
                                 </span>
                                 <span class="nav-link-title">Pengajuan Surat</span>
-                                <span class="badge badge-sm bg-purple-lt text-purple ms-auto">5</span>
+                            </a>
+                        </li>
+
+                        <li class="nav-item {{ $activeMenu === 'arsip' ? 'active' : '' }}">
+                            <a class="nav-link" href="{{ route('pengajuan.arsip') }}">
+                                <span class="nav-link-icon d-md-none d-lg-inline-block">
+                                    <svg xmlns="http://www.w3.org/2000/svg" class="icon" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M3 4m0 2a2 2 0 0 1 2 -2h14a2 2 0 0 1 2 2v0a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2z"/><path d="M5 8v10a2 2 0 0 0 2 2h10a2 2 0 0 0 2 -2v-10"/><path d="M10 12l4 0"/></svg>
+                                </span>
+                                <span class="nav-link-title">Arsip</span>
                             </a>
                         </li>
 
                         <li class="nav-section-title">Master Data</li>
+
+                        <li class="nav-item {{ $activeMenu === 'manajemen-pengajuan' ? 'active' : '' }}">
+                            <a class="nav-link" href="{{ route('pengajuan.manajemen') }}">
+                                <span class="nav-link-icon d-md-none d-lg-inline-block">
+                                    <svg xmlns="http://www.w3.org/2000/svg" class="icon" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M9 5h-2a2 2 0 0 0 -2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2 -2v-12a2 2 0 0 0 -2 -2h-2"/><path d="M9 3m0 2a2 2 0 0 1 2 -2h2a2 2 0 0 1 2 2v0a2 2 0 0 1 -2 2h-2a2 2 0 0 1 -2 -2z"/><path d="M9 12l.01 0"/><path d="M13 12l2 0"/><path d="M9 16l.01 0"/><path d="M13 16l2 0"/></svg>
+                                </span>
+                                <span class="nav-link-title">Manaj. Pengajuan</span>
+                            </a>
+                        </li>
+
+                        <li class="nav-item {{ $activeMenu === 'manajemen-log' ? 'active' : '' }}">
+                            <a class="nav-link" href="{{ route('pengajuan.log') }}">
+                                <span class="nav-link-icon d-md-none d-lg-inline-block">
+                                    <svg xmlns="http://www.w3.org/2000/svg" class="icon" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M12 8l0 4l2 2"/><path d="M3.05 11a9 9 0 1 1 .5 4m-.5 5v-5h5"/></svg>
+                                </span>
+                                <span class="nav-link-title">Manajemen Log</span>
+                            </a>
+                        </li>
 
                         <li class="nav-item {{ $activeMenu === 'pengguna' ? 'active' : '' }}">
                             <a class="nav-link" href="{{ route('pengguna.index') }}">
@@ -138,6 +165,18 @@
                                 </span>
                                 <span class="nav-link-title">Jenis Surat</span>
                             </a>
+                        </li>
+
+                        <li class="nav-item mt-3 border-top pt-2">
+                            <form action="{{ route('logout') }}" method="POST" class="m-0">
+                                @csrf
+                                <button type="submit" class="nav-link text-danger w-100 border-0 bg-transparent text-start">
+                                    <span class="nav-link-icon d-md-none d-lg-inline-block text-danger">
+                                        <svg xmlns="http://www.w3.org/2000/svg" class="icon" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M14 8v-2a2 2 0 0 0 -2 -2h-7a2 2 0 0 0 -2 2v12a2 2 0 0 0 2 2h7a2 2 0 0 0 2 -2v-2"/><path d="M9 12h12l-3 -3"/><path d="M18 15l3 -3"/></svg>
+                                    </span>
+                                    <span class="nav-link-title fw-medium">Logout</span>
+                                </button>
+                            </form>
                         </li>
                     </ul>
                 </div>

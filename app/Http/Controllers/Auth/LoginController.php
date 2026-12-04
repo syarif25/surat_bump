@@ -6,6 +6,9 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\LoginRequest;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Str;
 use Illuminate\View\View;
 
 class LoginController extends Controller
@@ -13,37 +16,53 @@ class LoginController extends Controller
     /**
      * Show the login form.
      */
-    public function showLoginForm(): View
+    public function showLoginForm(): View|RedirectResponse
     {
+        if (Auth::check()) {
+            return redirect()->route('dashboard');
+        }
+
         return view('auth.login');
     }
 
     /**
-     * Handle a login request (Mock UI Handler without database).
+     * Handle a login request using the users table with rate limiting & session regeneration.
      */
     public function login(LoginRequest $request): RedirectResponse
     {
         $validated = $request->validated();
-        $username = $validated['username'];
+        $username = trim($validated['username']);
+        $throttleKey = Str::transliterate(Str::lower($username) . '|' . $request->ip());
 
-        // Demo testing: trigger error simulation if username contains "error" or "salah"
-        if (str_contains(strtolower($username), 'error') || str_contains(strtolower($username), 'salah')) {
+        if (RateLimiter::tooManyAttempts($throttleKey, 5)) {
+            $seconds = RateLimiter::availableIn($throttleKey);
+
             return back()
-                ->withInput($request->only('username'))
+                ->withInput($request->only('username', 'remember'))
+                ->withErrors([
+                    'username' => "Terlalu banyak percobaan login. Silakan coba lagi dalam {$seconds} detik.",
+                ]);
+        }
+
+        $credentials = [
+            'username' => $username,
+            'password' => $validated['password'],
+        ];
+
+        if (! Auth::attempt($credentials, $request->boolean('remember'))) {
+            RateLimiter::hit($throttleKey, 60);
+
+            return back()
+                ->withInput($request->only('username', 'remember'))
                 ->withErrors([
                     'username' => 'Username atau password salah.',
                 ]);
         }
 
-        session([
-            'mock_user' => [
-                'name' => ucfirst($username),
-                'username' => $username,
-                'role' => 'Administrator',
-            ]
-        ]);
+        RateLimiter::clear($throttleKey);
+        $request->session()->regenerate();
 
-        return redirect()->route('dashboard')->with('success', 'Selamat datang! Login berhasil.');
+        return redirect()->intended(route('dashboard'))->with('success', 'Selamat datang! Login berhasil.');
     }
 
     /**
@@ -51,7 +70,10 @@ class LoginController extends Controller
      */
     public function logout(Request $request): RedirectResponse
     {
-        $request->session()->forget('mock_user');
+        Auth::logout();
+        $request->session()->invalidate();
+        $request->session()->regenerateToken();
+
         return redirect()->route('login');
     }
 }

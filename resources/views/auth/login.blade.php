@@ -3,7 +3,7 @@
         <div class="container container-tight py-4">
             <div class="text-center mb-4">
                 <a href="{{ route('login') }}" class="navbar-brand navbar-brand-autodark">
-                    <svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon text-primary me-2"><path d="M3 7a2 2 0 0 1 2 -2h14a2 2 0 0 1 2 2v10a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2v-10z"/><path d="M3 7l9 6l9 -6"/></svg>
+                    <img src="{{ asset('p2s2.png') }}" alt="Logo e-Surat BUMP" width="36" height="36" class="rounded me-2" style="object-fit: contain;">
                     <span class="fs-2 fw-bold text-dark align-middle">e-Surat BUMP</span>
                 </a>
             </div>
@@ -67,6 +67,13 @@
                             @error('password')
                                 <div class="invalid-feedback d-block">{{ $message }}</div>
                             @enderror
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-check">
+                                <input type="checkbox" class="form-check-input" name="remember" value="1" {{ old('remember') ? 'checked' : '' }}>
+                                <span class="form-check-label">Ingat saya</span>
+                            </label>
                         </div>
 
                         <div class="form-footer">

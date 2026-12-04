@@ -2,10 +2,15 @@
 
 namespace Tests\Feature\Auth;
 
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Hash;
 use Tests\TestCase;
 
 class LoginTest extends TestCase
 {
+    use RefreshDatabase;
+
     public function test_login_screen_can_be_rendered(): void
     {
         $response = $this->get('/login');
@@ -19,13 +24,19 @@ class LoginTest extends TestCase
 
     public function test_user_can_login_with_valid_credentials(): void
     {
+        $user = User::factory()->create([
+            'id_pengguna' => 'USR-001',
+            'username' => 'admin',
+            'password' => Hash::make('password123'),
+        ]);
+
         $response = $this->post('/login', [
             'username' => 'admin',
             'password' => 'password123',
         ]);
 
         $response->assertRedirect('/dashboard');
-        $response->assertSessionHas('mock_user');
+        $this->assertAuthenticatedAs($user);
     }
 
     public function test_user_cannot_login_with_simulated_error(): void

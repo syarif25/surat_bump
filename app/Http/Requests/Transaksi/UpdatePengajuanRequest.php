@@ -23,6 +23,7 @@ class UpdatePengajuanRequest extends FormRequest
     public function rules(): array
     {
         return [
+            'nomor_surat' => ['nullable', 'string', 'max:150'],
             'perihal' => ['required', 'string', 'max:500'],
             'tujuan' => ['required', 'string', Rule::in(['Pengasuh', 'Ketua Yayasan', 'BPK2M', 'Bendahara'])],
             'jenis_surat' => ['required', 'string', 'max:255'],

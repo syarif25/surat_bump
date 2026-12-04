@@ -25,6 +25,7 @@ class Pengajuan extends Model
      */
     protected $fillable = [
         'no_pengajuan',
+        'nomor_surat',
         'perihal',
         'tujuan',
         'kode_jenis_surat',
