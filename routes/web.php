@@ -26,8 +26,19 @@ Route::post('/login', [LoginController::class, 'login'])->name('login.post');
 Route::post('/logout', [LoginController::class, 'logout'])->name('logout');
 
 // Dashboard Mockup
-Route::get('/dashboard', function () {
-    $all = \App\Models\Pengajuan::latest()->get();
+Route::get('/dashboard', function (\Illuminate\Http\Request $request) {
+    $startDate = $request->query('start_date');
+    $endDate = $request->query('end_date');
+
+    $query = \App\Models\Pengajuan::query()->latest();
+    if ($startDate) {
+        $query->whereDate('created_at', '>=', $startDate);
+    }
+    if ($endDate) {
+        $query->whereDate('created_at', '<=', $endDate);
+    }
+
+    $all = $query->get();
     $totalPengajuan = $all->count();
     $selesaiCount = $all->filter(fn ($p) => $p->sipasti_status === 'selesai' || str_contains($p->posisi ?? '', 'Selesai'))->count();
     $revisiCount = $all->filter(fn ($p) => $p->sipasti_status === 'revisi' || str_contains($p->posisi ?? '', 'Revisi'))->count();
@@ -48,6 +59,8 @@ Route::get('/dashboard', function () {
             'bendahara' => $bendaharaCount,
         ],
         'recentPengajuan' => $all->take(5),
+        'startDate' => $startDate,
+        'endDate' => $endDate,
     ]);
 })->name('dashboard');
 
