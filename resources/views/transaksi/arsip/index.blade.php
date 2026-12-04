@@ -1,10 +1,43 @@
 <x-layouts.app title="Arsip Dokumen" activeMenu="arsip">
+    <style>
+        .btn-action-box {
+            display: inline-flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            width: 50px;
+            height: 48px;
+            padding: 3px 2px;
+            border: 1.5px solid #00bcd4;
+            border-radius: 6px;
+            background-color: #ffffff;
+            color: #00bcd4;
+            font-size: 0.62rem;
+            font-weight: 700;
+            letter-spacing: 0.3px;
+            line-height: 1;
+            text-decoration: none;
+            transition: all 0.15s ease-in-out;
+        }
+        .btn-action-box:hover:not(:disabled) {
+            background-color: #00bcd4;
+            color: #ffffff;
+            border-color: #00bcd4;
+        }
+        .btn-action-box:disabled {
+            opacity: 0.45;
+            cursor: not-allowed;
+        }
+        .btn-action-box svg {
+            color: inherit;
+            stroke: currentColor;
+        }
+    </style>
     <div x-data="arsipApp()" class="container-xl">
         <!-- PAGE HEADER -->
         <div class="page-header d-print-none mb-4">
             <div class="row align-items-center">
                 <div class="col">
-                    <div class="page-pretitle">Transaksi Persuratan</div>
                     <h2 class="page-title">Arsip Dokumen</h2>
                 </div>
             </div>
@@ -90,16 +123,19 @@
                                         <span>FINISH</span>
                                     </span>
                                 </td>
-                                <td class="text-center">
-                                    <div class="btn-group btn-group-sm" role="group">
-                                        <button type="button" class="btn btn-outline-info" @click="openLacak(item)" title="Lacak Riwayat">
-                                            LACAK
+                                <td class="text-center align-middle">
+                                    <div class="d-flex align-items-center justify-content-center gap-1">
+                                        <button type="button" class="btn-action-box" @click="openLacak(item)" title="Lacak Riwayat">
+                                            <svg xmlns="http://www.w3.org/2000/svg" class="icon" width="16" height="16" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M10 10m-7 0a7 7 0 1 0 14 0a7 7 0 1 0 -14 0"/><path d="M21 21l-6 -6"/></svg>
+                                            <span class="mt-1">LACAK</span>
                                         </button>
-                                        <button type="button" class="btn btn-outline-primary" @click="previewFile(item, 'file1')" :disabled="!item.file1_path" title="Lihat File 1">
-                                            FILE1
+                                        <button type="button" class="btn-action-box" @click="previewFile(item, 'file1')" :disabled="!item.file1_path" title="Lihat File 1">
+                                            <svg xmlns="http://www.w3.org/2000/svg" class="icon" width="16" height="16" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M14 3v4a1 1 0 0 0 1 1h4"/><path d="M17 21h-10a2 2 0 0 1 -2 -2v-14a2 2 0 0 1 2 -2h7l5 5v11a2 2 0 0 1 -2 2z"/><path d="M9 17h6"/><path d="M9 13h6"/></svg>
+                                            <span class="mt-1">FILE1</span>
                                         </button>
-                                        <button type="button" class="btn btn-outline-primary" @click="previewFile(item, 'file2')" :disabled="!item.file2_path" title="Lihat File 2">
-                                            FILE2
+                                        <button type="button" class="btn-action-box" @click="previewFile(item, 'file2')" :disabled="!item.file2_path" title="Lihat File 2">
+                                            <svg xmlns="http://www.w3.org/2000/svg" class="icon" width="16" height="16" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M14 3v4a1 1 0 0 0 1 1h4"/><path d="M17 21h-10a2 2 0 0 1 -2 -2v-14a2 2 0 0 1 2 -2h7l5 5v11a2 2 0 0 1 -2 2z"/><path d="M9 17h6"/><path d="M9 13h6"/></svg>
+                                            <span class="mt-1">FILE2</span>
                                         </button>
                                     </div>
                                 </td>
