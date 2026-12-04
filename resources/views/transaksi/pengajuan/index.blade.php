@@ -953,11 +953,6 @@
                                         document.body.style.removeProperty('overflow');
                                         document.body.style.removeProperty('padding-right');
                                     }, 350);
-                                            document.body.classList.remove('modal-open');
-                                            document.body.style.removeProperty('overflow');
-                                            document.body.style.removeProperty('padding-right');
-                                        }
-                                    }, 300);
 
                                     // Reset form & state
                                     form.reset();
