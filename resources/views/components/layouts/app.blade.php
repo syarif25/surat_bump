@@ -7,7 +7,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
     <meta http-equiv="X-UA-Compatible" content="ie=edge"/>
     <title>{{ $title ? $title . ' - ' : '' }}e-Surat BUMP</title>
-    <link rel="icon" type="image/png" href="{{ asset('p2s2.png') }}"/>
+    <link rel="icon" type="image/png" href="{{ asset('p2s2_fav.png') }}"/>
     
     <!-- Tabler Core CSS -->
     <link href="{{ asset('vendor/tabler/css/tabler.min.css') }}" rel="stylesheet"/>
@@ -82,7 +82,7 @@
                             </a>
                         </li>
 
-                        <li class="nav-section-title">Persuratan & Transaksi</li>
+                        <li class="nav-section-title">Persuratan</li>
 
                         <li class="nav-item {{ $activeMenu === 'pengajuan' ? 'active' : '' }}">
                             <a class="nav-link" href="{{ route('pengajuan.index') }}">
