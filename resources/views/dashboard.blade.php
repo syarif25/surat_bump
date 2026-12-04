@@ -1,27 +1,44 @@
 <x-layouts.app title="Dashboard" activeMenu="dashboard">
     <div class="container-xl">
         <!-- Page header -->
-        <div class="page-header d-print-none mb-4">
+        <div class="page-header d-print-none mb-3">
             <div class="row align-items-center">
                 <div class="col">
                     <div class="page-pretitle">Ringkasan Sistem</div>
                     <h2 class="page-title">Dashboard e-Surat BUMP</h2>
                 </div>
-                <div class="col-auto ms-auto d-print-none d-flex flex-wrap align-items-center gap-2">
-                    <form action="{{ route('dashboard') }}" method="GET" class="d-flex flex-wrap align-items-center gap-2">
-                        <input type="date" name="start_date" class="form-control form-control-sm" value="{{ $startDate ?? '' }}" title="Dari Tanggal">
-                        <span class="text-secondary small">s/d</span>
-                        <input type="date" name="end_date" class="form-control form-control-sm" value="{{ $endDate ?? '' }}" title="Sampai Tanggal">
-                        <button type="submit" class="btn btn-outline-primary btn-sm">Filter</button>
-                        @if(!empty($startDate) || !empty($endDate))
-                            <a href="{{ route('dashboard') }}" class="btn btn-outline-secondary btn-sm">Reset</a>
-                        @endif
-                    </form>
-                    <a href="{{ route('pengajuan.index') }}" class="btn btn-primary btn-sm">
+                <div class="col-auto ms-auto d-print-none">
+                    <a href="{{ route('pengajuan.index') }}" class="btn btn-primary">
                         <svg xmlns="http://www.w3.org/2000/svg" class="icon" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M12 5l0 14"/><path d="M5 12l14 0"/></svg>
                         Kelola Pengajuan
                     </a>
                 </div>
+            </div>
+        </div>
+
+        <!-- Filter Periode -->
+        <div class="card shadow-sm mb-4">
+            <div class="card-body py-2 px-3">
+                <form action="{{ route('dashboard') }}" method="GET" class="row g-2 align-items-center">
+                    <div class="col-auto">
+                        <span class="text-secondary small fw-bold text-uppercase">Filter Periode:</span>
+                    </div>
+                    <div class="col-auto">
+                        <input type="date" name="start_date" class="form-control form-control-sm" value="{{ $startDate ?? '' }}" aria-label="Dari Tanggal">
+                    </div>
+                    <div class="col-auto">
+                        <span class="text-secondary small">s/d</span>
+                    </div>
+                    <div class="col-auto">
+                        <input type="date" name="end_date" class="form-control form-control-sm" value="{{ $endDate ?? '' }}" aria-label="Sampai Tanggal">
+                    </div>
+                    <div class="col-auto d-flex gap-2">
+                        <button type="submit" class="btn btn-primary btn-sm">Terapkan</button>
+                        @if(!empty($startDate) || !empty($endDate))
+                            <a href="{{ route('dashboard') }}" class="btn btn-outline-secondary btn-sm">Reset</a>
+                        @endif
+                    </div>
+                </form>
             </div>
         </div>
 
