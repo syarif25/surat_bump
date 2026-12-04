@@ -27,7 +27,21 @@ Route::post('/logout', [LoginController::class, 'logout'])->name('logout');
 
 // Dashboard Mockup
 Route::get('/dashboard', function () {
-    return view('dashboard');
+    $all = \App\Models\Pengajuan::latest()->get();
+    $totalPengajuan = $all->count();
+    $selesaiCount = $all->filter(fn ($p) => $p->sipasti_status === 'selesai' || str_contains($p->posisi ?? '', 'Selesai'))->count();
+    $revisiCount = $all->filter(fn ($p) => $p->sipasti_status === 'revisi' || str_contains($p->posisi ?? '', 'Revisi'))->count();
+    $prosesCount = max(0, $totalPengajuan - $selesaiCount - $revisiCount);
+
+    return view('dashboard', [
+        'stats' => [
+            'total' => $totalPengajuan,
+            'proses' => $prosesCount,
+            'revisi' => $revisiCount,
+            'selesai' => $selesaiCount,
+        ],
+        'recentPengajuan' => $all->take(5),
+    ]);
 })->name('dashboard');
 
 // Master Data Routes
