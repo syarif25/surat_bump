@@ -82,47 +82,150 @@ class PengajuanController extends Controller
      */
     public function manajemenLog(): View
     {
-        $logList = collect($this->pengajuanService->getAllPengajuan())
-            ->flatMap(function ($item) {
-                $tracking = is_array($item['tracking'] ?? null) ? $item['tracking'] : [];
-                return collect($tracking)->map(function ($log, $idx) use ($item) {
-                    return [
-                        'uid' => $item['id'] . '-' . $idx,
-                        'pengajuan_id' => $item['id'],
-                        'log_index' => $idx,
-                        'no_pengajuan' => $item['no_pengajuan'] ?? '-',
-                        'perihal' => $item['perihal'] ?? '-',
-                        'waktu' => $log['waktu'] ?? '-',
-                        'tahap' => $log['tahap'] ?? '-',
-                        'petugas' => $log['petugas'] ?? '-',
-                        'keterangan' => $log['keterangan'] ?? '-',
-                        'durasi' => $log['durasi'] ?? '-',
-                    ];
-                });
+        $logList = \App\Models\LogPengajuan::with('pengajuan')
+            ->latest('id')
+            ->get()
+            ->map(function ($log) {
+                return [
+                    'uid' => 'log-' . $log->id,
+                    'log_id' => $log->id,
+                    'pengajuan_id' => $log->pengajuan_id,
+                    'log_index' => $log->id,
+                    'no_pengajuan' => $log->pengajuan->no_pengajuan ?? '-',
+                    'perihal' => $log->pengajuan->perihal ?? '-',
+                    'waktu' => $log->tanggal_posisi ? $log->tanggal_posisi->translatedFormat('d M Y H:i') : '-',
+                    'tanggal_raw' => $log->tanggal_posisi ? $log->tanggal_posisi->format('Y-m-d\TH:i') : '',
+                    'tahap' => $log->posisi ?? '-',
+                    'petugas' => $log->jabatan ?? '-',
+                    'keterangan' => $log->catatan ?? '-',
+                    'status' => $log->status ?? '',
+                    'durasi' => '-',
+                ];
             })
             ->values()
             ->all();
 
+        $pengajuanOptions = \App\Models\Pengajuan::orderBy('id', 'desc')->get(['id', 'no_pengajuan', 'perihal']);
+
         return view('master.manajemen_log.index', [
             'logList' => $logList,
+            'pengajuanOptions' => $pengajuanOptions,
         ]);
     }
 
     /**
-     * Hapus entri log tracking tertentu dari pengajuan.
+     * Tambah entri log riwayat baru di tabel log_pengajuan.
+     */
+    public function storeLog(\Illuminate\Http\Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'pengajuan_id' => ['required', 'exists:pengajuan_surat,id'],
+            'posisi' => ['required', 'string', 'max:255'],
+            'jabatan' => ['nullable', 'string', 'max:255'],
+            'tanggal_posisi' => ['required', 'date'],
+            'catatan' => ['nullable', 'string'],
+            'status' => ['nullable', 'string', 'max:30'],
+        ]);
+
+        $pengajuan = \App\Models\Pengajuan::findOrFail($validated['pengajuan_id']);
+        $log = \App\Models\LogPengajuan::create([
+            'pengajuan_id' => $pengajuan->id,
+            'posisi' => trim($validated['posisi']),
+            'jabatan' => trim($validated['jabatan'] ?? '') ?: 'Administrator',
+            'tanggal_posisi' => \Carbon\Carbon::parse($validated['tanggal_posisi'], 'Asia/Jakarta'),
+            'catatan' => $validated['catatan'] ?? '',
+            'file1' => $pengajuan->file1_path,
+            'file2' => $pengajuan->file2_path,
+            'status' => $validated['status'] ?? '',
+        ]);
+
+        $this->pengajuanService->syncTrackingFromLogs($pengajuan);
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Log riwayat berhasil ditambahkan.',
+            'data' => [
+                'uid' => 'log-' . $log->id,
+                'log_id' => $log->id,
+                'pengajuan_id' => $log->pengajuan_id,
+                'log_index' => $log->id,
+                'no_pengajuan' => $pengajuan->no_pengajuan,
+                'perihal' => $pengajuan->perihal,
+                'waktu' => $log->tanggal_posisi->translatedFormat('d M Y H:i'),
+                'tanggal_raw' => $log->tanggal_posisi->format('Y-m-d\TH:i'),
+                'tahap' => $log->posisi,
+                'petugas' => $log->jabatan,
+                'keterangan' => $log->catatan ?: '-',
+                'status' => $log->status ?? '',
+                'durasi' => '-',
+            ],
+        ], 201);
+    }
+
+    /**
+     * Perbarui entri log riwayat di tabel log_pengajuan.
+     */
+    public function updateLog(\Illuminate\Http\Request $request, string $logId): JsonResponse
+    {
+        $log = \App\Models\LogPengajuan::with('pengajuan')->findOrFail($logId);
+
+        $validated = $request->validate([
+            'posisi' => ['required', 'string', 'max:255'],
+            'jabatan' => ['nullable', 'string', 'max:255'],
+            'tanggal_posisi' => ['required', 'date'],
+            'catatan' => ['nullable', 'string'],
+            'status' => ['nullable', 'string', 'max:30'],
+        ]);
+
+        $log->update([
+            'posisi' => trim($validated['posisi']),
+            'jabatan' => trim($validated['jabatan'] ?? '') ?: 'Administrator',
+            'tanggal_posisi' => \Carbon\Carbon::parse($validated['tanggal_posisi'], 'Asia/Jakarta'),
+            'catatan' => $validated['catatan'] ?? '',
+            'status' => $validated['status'] ?? '',
+        ]);
+
+        if ($log->pengajuan) {
+            $this->pengajuanService->syncTrackingFromLogs($log->pengajuan);
+        }
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Log riwayat berhasil diperbarui.',
+            'data' => [
+                'uid' => 'log-' . $log->id,
+                'log_id' => $log->id,
+                'pengajuan_id' => $log->pengajuan_id,
+                'log_index' => $log->id,
+                'no_pengajuan' => $log->pengajuan->no_pengajuan ?? '-',
+                'perihal' => $log->pengajuan->perihal ?? '-',
+                'waktu' => $log->tanggal_posisi->translatedFormat('d M Y H:i'),
+                'tanggal_raw' => $log->tanggal_posisi->format('Y-m-d\TH:i'),
+                'tahap' => $log->posisi,
+                'petugas' => $log->jabatan,
+                'keterangan' => $log->catatan ?: '-',
+                'status' => $log->status ?? '',
+                'durasi' => '-',
+            ],
+        ]);
+    }
+
+    /**
+     * Hapus entri log tracking tertentu dari tabel log_pengajuan.
      */
     public function destroyLog(string $id, int $index): JsonResponse
     {
         $pengajuan = \App\Models\Pengajuan::findOrFail($id);
-        $tracking = is_array($pengajuan->tracking) ? $pengajuan->tracking : [];
+        $log = \App\Models\LogPengajuan::where('pengajuan_id', $pengajuan->id)
+            ->where('id', $index)
+            ->first();
 
-        if (! array_key_exists($index, $tracking)) {
+        if (! $log) {
             return response()->json(['success' => false, 'message' => 'Log tidak ditemukan.'], 404);
         }
 
-        array_splice($tracking, $index, 1);
-        $pengajuan->tracking = array_values($tracking);
-        $pengajuan->save();
+        $log->delete();
+        $this->pengajuanService->syncTrackingFromLogs($pengajuan);
 
         return response()->json(['success' => true, 'message' => 'Log riwayat berhasil dihapus.']);
     }

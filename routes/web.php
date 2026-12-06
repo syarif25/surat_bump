@@ -124,6 +124,8 @@ Route::prefix('transaksi')->name('pengajuan.')->group(function () {
     Route::get('/arsip-surat-masuk/{id}/preview', [\App\Http\Controllers\Transaksi\ArsipSuratMasukController::class, 'preview'])->name('arsip_masuk.preview');
     Route::get('/manajemen-pengajuan', [PengajuanController::class, 'manajemen'])->name('manajemen');
     Route::get('/manajemen-log', [PengajuanController::class, 'manajemenLog'])->name('log');
+    Route::post('/manajemen-log', [PengajuanController::class, 'storeLog'])->name('log.store');
+    Route::put('/manajemen-log/{logId}', [PengajuanController::class, 'updateLog'])->name('log.update');
     Route::delete('/manajemen-log/{id}/{index}', [PengajuanController::class, 'destroyLog'])->name('log.destroy');
 });
 
@@ -134,3 +136,15 @@ Route::redirect('/pengajuan', '/transaksi/pengajuan');
 Route::post('/api/integrasi/webhook-sipasti', [\App\Http\Controllers\Api\SipastiWebhookController::class, 'handle'])
     ->withoutMiddleware([\Illuminate\Foundation\Http\Middleware\VerifyCsrfToken::class])
     ->name('integrasi.webhook_sipasti');
+
+// API Single Source of Truth untuk SIPASTI (Seluruh data BUMP hanya disimpan di DB surat_bump)
+Route::prefix('api/integrasi/sipasti')
+    ->withoutMiddleware([\Illuminate\Foundation\Http\Middleware\VerifyCsrfToken::class])
+    ->group(function () {
+        Route::get('/pengajuan', [\App\Http\Controllers\Api\SipastiApiController::class, 'index']);
+        Route::get('/pengajuan/{ref}/log', [\App\Http\Controllers\Api\SipastiApiController::class, 'logs']);
+        Route::post('/pengajuan/{ref}/terima', [\App\Http\Controllers\Api\SipastiApiController::class, 'terima']);
+        Route::post('/pengajuan/{ref}/lanjut', [\App\Http\Controllers\Api\SipastiApiController::class, 'lanjut']);
+        Route::post('/pengajuan/{ref}/kembalikan', [\App\Http\Controllers\Api\SipastiApiController::class, 'kembalikan']);
+        Route::post('/pengajuan/{ref}/finish', [\App\Http\Controllers\Api\SipastiApiController::class, 'finish']);
+    });

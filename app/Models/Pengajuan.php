@@ -52,6 +52,11 @@ class Pengajuan extends Model
      *
      * @var array<string, string>
      */
+    public function logs(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(LogPengajuan::class, 'pengajuan_id')->orderBy('id');
+    }
+
     protected $casts = [
         'tracking' => 'array',
     ];
@@ -83,7 +88,11 @@ class Pengajuan extends Model
             return '';
         }
         try {
-            return Carbon::parse($value)->translatedFormat('d M Y');
+            if (strlen((string) $value) <= 10 && $this->created_at) {
+                return $this->created_at->timezone('Asia/Jakarta')->translatedFormat('d M Y H:i:s');
+            }
+
+            return Carbon::parse($value)->timezone('Asia/Jakarta')->translatedFormat('d M Y H:i:s');
         } catch (\Throwable $e) {
             return (string) $value;
         }

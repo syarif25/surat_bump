@@ -3,6 +3,7 @@
 namespace App\Services\Transaksi;
 
 use App\Models\JenisSurat;
+use App\Models\LogPengajuan;
 use App\Models\Pengajuan;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\UploadedFile;
@@ -146,6 +147,17 @@ class PengajuanService
                 default => 'Sekretariat (Administrator)',
             };
 
+            $lembagaAwal = match ($tujuan) {
+                'Bendahara' => 'Bendahara',
+                'BPK2M' => 'BPK2M',
+                default => 'Sekretariat',
+            };
+            $jabatanAwal = match ($lembagaAwal) {
+                'Bendahara' => 'Admin Bendahara',
+                'BPK2M' => 'Admin BPK2M',
+                default => 'Admin Sekretariat',
+            };
+
             $pengajuan = Pengajuan::create([
                 'no_pengajuan' => $noPengajuan,
                 'nomor_surat' => trim($data['nomor_surat']),
@@ -166,7 +178,17 @@ class PengajuanService
                 'user_id' => auth()->id(),
             ]);
 
-            $this->sendToSipasti($pengajuan);
+            LogPengajuan::create([
+                'pengajuan_id' => $pengajuan->id,
+                'posisi' => $lembagaAwal,
+                'jabatan' => 'Administrator',
+                'tanggal_posisi' => now('Asia/Jakarta'),
+                'catatan' => '',
+                'file1' => $file1Path,
+                'file2' => $file2Path,
+                'status' => '',
+            ]);
+            $this->syncTrackingFromLogs($pengajuan);
 
             return $pengajuan->fresh();
         });
@@ -429,9 +451,27 @@ class PengajuanService
             ];
         }
 
-        $pengajuan->tracking = $tracking;
+        $kodeStatusLog = match ($event) {
+            'surat_selesai' => 'FN',
+            'surat_revisi' => 'KMB',
+            'surat_diterima' => 't',
+            default => '',
+        };
+
+        LogPengajuan::create([
+            'pengajuan_id' => $pengajuan->id,
+            'posisi' => $event === 'surat_revisi' ? 'Pengirim' : $posisiBaru,
+            'jabatan' => $jabatan,
+            'tanggal_posisi' => now('Asia/Jakarta'),
+            'catatan' => $catatan,
+            'file1' => $pengajuan->file1_path,
+            'file2' => $pengajuan->file2_path,
+            'status' => $kodeStatusLog,
+        ]);
+
         $pengajuan->sipasti_synced_at = now();
         $pengajuan->save();
+        $this->syncTrackingFromLogs($pengajuan);
 
         return $pengajuan->fresh();
     }
@@ -490,26 +530,102 @@ class PengajuanService
                 default => 'Admin Sekretariat',
             };
 
-            $pengajuan->posisi = "{$jabatanAwal} (SIPASTI)";
+            $pengajuan->posisi = "{$lembagaTujuan} (Administrator)";
             $pengajuan->posisi_badge = 'bg-warning-lt text-warning';
             $pengajuan->sipasti_status = 'diproses';
 
-            $tracking = is_array($pengajuan->tracking) ? $pengajuan->tracking : [];
-            $tracking[] = [
-                'waktu' => now('Asia/Jakarta')->translatedFormat('d M Y H:i'),
-                'tahap' => "Surat Dilanjutkan Ke {$lembagaTujuan} ({$jabatanAwal})",
-                'petugas' => auth()->user()?->name ?? 'Admin BUMP',
-                'keterangan' => trim($data['catatan'] ?? ''),
-                'durasi' => '0 menit',
-                'status' => 'current',
-                'color' => 'bg-warning-lt text-warning',
-            ];
-            $pengajuan->tracking = $tracking;
-            $pengajuan->save();
+            LogPengajuan::create([
+                'pengajuan_id' => $pengajuan->id,
+                'posisi' => $lembagaTujuan,
+                'jabatan' => 'Administrator',
+                'tanggal_posisi' => now('Asia/Jakarta'),
+                'catatan' => trim($data['catatan'] ?? ''),
+                'file1' => $pengajuan->file1_path,
+                'file2' => $pengajuan->file2_path,
+                'status' => '',
+            ]);
 
-            $this->sendToSipasti($pengajuan);
+            $pengajuan->save();
+            $this->syncTrackingFromLogs($pengajuan);
 
             return $pengajuan->fresh();
         });
+    }
+
+    /**
+     * Sinkronisasi kolom tracking dari tabel log_pengajuan beserta kalkulasi durasi otomatis ala SIPASTI.
+     */
+    public function syncTrackingFromLogs(Pengajuan $pengajuan): void
+    {
+        $logs = LogPengajuan::where('pengajuan_id', $pengajuan->id)
+            ->orderBy('tanggal_posisi', 'asc')
+            ->orderBy('id', 'asc')
+            ->get();
+
+        if ($logs->isEmpty()) {
+            return;
+        }
+
+        $totalCount = $logs->count();
+        $tracking = [];
+
+        foreach ($logs as $idx => $log) {
+            if ($idx === 0) {
+                $durasi = '-';
+            } else {
+                $prevDate = \Carbon\Carbon::parse($logs[$idx - 1]->tanggal_posisi);
+                $currDate = \Carbon\Carbon::parse($log->tanggal_posisi);
+                $diff = $prevDate->diff($currDate);
+
+                $parts = [];
+                if ($diff->d > 0) {
+                    $parts[] = $diff->d . ' hari';
+                }
+                if ($diff->h > 0) {
+                    $parts[] = $diff->h . ' jam';
+                }
+                if ($diff->i > 0) {
+                    $parts[] = $diff->i . ' menit';
+                }
+                $durasi = empty($parts) ? '0 menit' : implode(' ', $parts);
+            }
+
+            $posisi = $log->posisi ?? '-';
+            $jabatan = $log->jabatan ?? '';
+            $status = $log->status ?? '';
+
+            $tahap = match (true) {
+                $posisi === 'Pengirim' || $status === 'KMB' => 'Surat Telah Kembali ke Pengirim',
+                strtolower(trim($jabatan)) === 'pengasuh' => 'Surat Dihaturkan Ke Admin Pengasuh Pesantren',
+                $status === 'FN' => str_contains(strtolower($jabatan . ' ' . $posisi), 'pengasuh')
+                    ? 'Surat Telah di ACC Pengasuh dan dikirimkan Kembali ke Pengirim'
+                    : "Surat Telah di ACC {$posisi}",
+                $status === 'k' => "Surat Dilanjutkan Ke {$posisi}" . ($jabatan ? " ({$jabatan})" : ''),
+                $status === 't' => "Surat Telah diterima {$posisi}" . ($jabatan ? " ({$jabatan})" : ''),
+                default => "Surat berada di {$posisi}" . ($jabatan ? " ({$jabatan})" : ''),
+            };
+
+            $isLast = ($idx === $totalCount - 1);
+            $stepStatus = ($isLast && $status !== 'FN') ? 'current' : 'done';
+            $color = match (true) {
+                $status === 'FN' => 'bg-success-lt text-success',
+                $status === 'KMB' || $posisi === 'Pengirim' => 'bg-danger-lt text-danger',
+                $stepStatus === 'current' => 'bg-warning-lt text-warning',
+                default => 'bg-green-lt text-green',
+            };
+
+            $tracking[] = [
+                'waktu' => $log->tanggal_posisi ? $log->tanggal_posisi->translatedFormat('d M Y H:i') : '-',
+                'tahap' => $tahap,
+                'petugas' => $jabatan ?: 'SIPASTI',
+                'keterangan' => $log->catatan ?? '',
+                'durasi' => $durasi,
+                'status' => $stepStatus,
+                'color' => $color,
+            ];
+        }
+
+        $pengajuan->tracking = $tracking;
+        $pengajuan->saveQuietly();
     }
 }

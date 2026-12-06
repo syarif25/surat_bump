@@ -12,7 +12,10 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        //
+        // Endpoint integrasi SIPASTI diproteksi secret/HMAC sendiri, bukan CSRF browser
+        $middleware->preventRequestForgery(except: [
+            'api/integrasi/*',
+        ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(

@@ -568,7 +568,7 @@
                                             <span class="text-truncate" x-text="file1Info"></span>
                                         </span>
                                     </div>
-                                    <small class="form-hint" x-show="!file1Info">Konsep surat dinas resmi dalam format PDF (maks. 20MB).</small>
+                                    <small class="form-hint" x-show="!file1Info"> maks. 20MB.</small>
                                 </div>
 
                                 <div class="col-md-6">
@@ -586,7 +586,7 @@
                                             <span class="text-truncate" x-text="file2Info"></span>
                                         </span>
                                     </div>
-                                    <small class="form-hint" x-show="!file2Info">Daftar lampiran atau data pendukung dalam format PDF (maks. 20MB).</small>
+                                    <small class="form-hint" x-show="!file2Info">maks. 20MB.</small>
                                 </div>
 
                                 <!-- Progress Bar Saat Mengunggah Berkas PDF -->
@@ -711,16 +711,6 @@
                                 </div>
                             </div>
 
-                            <!-- KIRIM REVISI KE -->
-                            <div class="mb-1">
-                                <label class="form-label required text-uppercase small fw-bold text-danger" for="revisi-tujuan">Kirim Revisi Ke</label>
-                                <select class="form-select" id="revisi-tujuan" name="tujuan" x-model="revisiForm.tujuan" required>
-                                    <option value="">--Pilih Tujuan--</option>
-                                    @foreach($tujuanOptions as $opt)
-                                        <option value="{{ $opt }}">{{ $opt }}</option>
-                                    @endforeach
-                                </select>
-                            </div>
                         </div>
                         <div class="modal-footer">
                             <button type="button" class="btn btn-outline-secondary rounded-pill px-4" data-bs-dismiss="modal">BATAL</button>
